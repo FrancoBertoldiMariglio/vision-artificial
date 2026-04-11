@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dominio del Tiempo vs Dominio de la Frecuencia</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #e2e8f0; padding: 20px; min-height: 100vh; }
+  h1 { text-align: center; font-size: 1.6rem; margin-bottom: 8px; color: #f8fafc; }
+  .subtitle { text-align: center; color: #94a3b8; margin-bottom: 24px; font-size: 0.95rem; }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  .explanation-box {
+    background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+    padding: 20px; margin-bottom: 24px; line-height: 1.7;
+  }
+  .explanation-box h2 { color: #60a5fa; font-size: 1.1rem; margin-bottom: 10px; }
+  .explanation-box p { color: #cbd5e1; font-size: 0.92rem; margin-bottom: 8px; }
+  .highlight { color: #fbbf24; font-weight: 600; }
+  .highlight-blue { color: #60a5fa; font-weight: 600; }
+  .highlight-green { color: #4ade80; font-weight: 600; }
+
+  .controls {
+    background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+    padding: 20px; margin-bottom: 24px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center;
+  }
+  .control-group { flex: 1; min-width: 220px; }
+  .control-group label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 6px; }
+  .control-group .value { color: #fbbf24; font-weight: 700; font-size: 0.95rem; }
+  input[type="range"] { width: 100%; accent-color: #60a5fa; cursor: pointer; }
+
+  .graphs-row { display: flex; gap: 20px; margin-bottom: 24px; flex-wrap: wrap; }
+  .graph-card {
+    flex: 1; min-width: 480px; background: #1e293b; border: 1px solid #334155;
+    border-radius: 12px; padding: 16px; position: relative;
+  }
+  .graph-card h3 { font-size: 1rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .graph-card h3 .icon { font-size: 1.2rem; }
+  canvas { width: 100%; border-radius: 8px; background: #0f172a; }
+
+  .formula-box {
+    background: #1a1a2e; border: 1px solid #3b3b5c; border-radius: 8px;
+    padding: 14px 18px; margin: 12px 0; font-family: 'Courier New', monospace;
+    font-size: 0.95rem; color: #c4b5fd; text-align: center; letter-spacing: 0.5px;
+  }
+
+  .insight-box {
+    background: linear-gradient(135deg, #1e3a5f, #1e293b); border: 1px solid #2563eb;
+    border-radius: 12px; padding: 18px; margin-bottom: 24px;
+  }
+  .insight-box h3 { color: #93c5fd; font-size: 1rem; margin-bottom: 10px; }
+  .insight-box p { color: #cbd5e1; font-size: 0.9rem; line-height: 1.6; }
+
+  .toggle-btn {
+    background: #334155; color: #e2e8f0; border: 1px solid #475569; border-radius: 8px;
+    padding: 8px 16px; cursor: pointer; font-size: 0.85rem; transition: all 0.2s;
+  }
+  .toggle-btn:hover { background: #475569; }
+  .toggle-btn.active { background: #2563eb; border-color: #3b82f6; }
+
+  .component-legend {
+    display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #94a3b8; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+
+  .nyquist-indicator {
+    padding: 10px 16px; border-radius: 8px; margin-top: 12px;
+    font-size: 0.9rem; font-weight: 600; text-align: center;
+  }
+  .nyquist-ok { background: #064e3b; border: 1px solid #059669; color: #6ee7b7; }
+  .nyquist-bad { background: #7f1d1d; border: 1px solid #dc2626; color: #fca5a5; }
+
+  @media (max-width: 1000px) {
+    .graph-card { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Dominio del Tiempo vs Dominio de la Frecuencia</h1>
+  <p class="subtitle">Visión Artificial — Tema 3: Muestreo y Cuantificación de Señales</p>
+
+  <!-- Explicación conceptual -->
+  <div class="explanation-box">
+    <h2>La idea central</h2>
+    <p>Una misma señal se puede ver de <span class="highlight">dos formas completamente equivalentes</span>:</p>
+    <p>
+      <span class="highlight-blue">Dominio del tiempo</span> — muestra <strong>cómo cambia la amplitud a lo largo del tiempo</strong>. El eje X es tiempo (segundos), el eje Y es amplitud. Es lo que "ves en un osciloscopio".
+    </p>
+    <p>
+      <span class="highlight-green">Dominio de la frecuencia (espectro)</span> — muestra <strong>qué frecuencias componen la señal y con qué intensidad</strong>. El eje X es frecuencia (Hz), el eje Y es magnitud. Es lo que "ves en un ecualizador de música".
+    </p>
+    <p>
+      La herramienta matemática que convierte de un dominio al otro es la <span class="highlight">Transformada de Fourier</span>. Toda señal periódica se puede descomponer en una suma de senos y cosenos de distintas frecuencias.
+    </p>
+  </div>
+
+  <!-- Controles -->
+  <div class="controls">
+    <div class="control-group">
+      <label>Frecuencia 1 (fundamental): <span class="value" id="f1-val">3 Hz</span></label>
+      <input type="range" id="f1" min="1" max="20" value="3" step="1">
+    </div>
+    <div class="control-group">
+      <label>Frecuencia 2 (armónico): <span class="value" id="f2-val">8 Hz</span></label>
+      <input type="range" id="f2" min="0" max="30" value="8" step="1">
+    </div>
+    <div class="control-group">
+      <label>Frecuencia 3 (armónico): <span class="value" id="f3-val">15 Hz</span></label>
+      <input type="range" id="f3" min="0" max="40" value="15" step="1">
+    </div>
+    <div class="control-group" style="min-width: 160px;">
+      <label>Mostrar componentes:</label>
+      <button class="toggle-btn active" id="toggleComponents" onclick="toggleComp()">Sí</button>
+    </div>
+  </div>
+
+  <div class="formula-box">
+    x(t) = <span id="formula-text">sin(2π · 3 · t) + 0.6 · sin(2π · 8 · t) + 0.3 · sin(2π · 15 · t)</span>
+  </div>
+
+  <!-- Gráficos lado a lado -->
+  <div class="graphs-row">
+    <div class="graph-card">
+      <h3><span class="icon">📈</span> <span style="color:#60a5fa;">Dominio del Tiempo</span></h3>
+      <div class="component-legend" id="time-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#f8fafc;"></div> Señal compuesta</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f87171;"></div> f₁</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#4ade80;"></div> f₂</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#facc15;"></div> f₃</div>
+      </div>
+      <canvas id="timeCanvas" width="520" height="280"></canvas>
+      <p style="color:#64748b; font-size:0.8rem; margin-top:8px; text-align:center;">Eje X: Tiempo (s) · Eje Y: Amplitud</p>
+    </div>
+    <div class="graph-card">
+      <h3><span class="icon">📊</span> <span style="color:#4ade80;">Dominio de la Frecuencia (Espectro)</span></h3>
+      <div class="component-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#818cf8;"></div> Magnitud de cada componente frecuencial</div>
+      </div>
+      <canvas id="freqCanvas" width="520" height="280"></canvas>
+      <p style="color:#64748b; font-size:0.8rem; margin-top:8px; text-align:center;">Eje X: Frecuencia (Hz) · Eje Y: Magnitud</p>
+    </div>
+  </div>
+
+  <!-- Sección de muestreo -->
+  <div class="explanation-box">
+    <h2>¿Y qué tiene que ver esto con el muestreo?</h2>
+    <p>Para digitalizar la señal del gráfico de la izquierda, necesitamos <span class="highlight">muestrearla</span>: tomar "fotos" de su valor a intervalos regulares.</p>
+    <p>El <span class="highlight-blue">Teorema de Nyquist</span> dice: la frecuencia de muestreo debe ser <strong>mayor que el doble de la frecuencia máxima</strong> de la señal (f<sub>s</sub> > 2 · f<sub>max</sub>), sino se produce <span style="color:#f87171; font-weight:600;">aliasing</span>.</p>
+    <p>Mirando el gráfico de frecuencia (derecha), podés identificar f<sub>max</sub> directamente: es la barra más a la derecha.</p>
+  </div>
+
+  <div class="controls">
+    <div class="control-group" style="flex: 2;">
+      <label>Frecuencia de muestreo (f<sub>s</sub>): <span class="value" id="fs-val">40 Hz</span></label>
+      <input type="range" id="fs" min="2" max="100" value="40" step="1">
+    </div>
+    <div class="control-group" style="flex: 1; min-width: 180px;">
+      <label>f<sub>max</sub> de la señal: <span class="value" id="fmax-val">15 Hz</span></label>
+      <label>Nyquist mínimo (2·f<sub>max</sub>): <span class="value" id="nyquist-val">30 Hz</span></label>
+    </div>
+  </div>
+
+  <div class="graphs-row">
+    <div class="graph-card">
+      <h3><span class="icon">🔴</span> Señal Muestreada</h3>
+      <canvas id="sampleCanvas" width="520" height="280"></canvas>
+      <div id="nyquist-status" class="nyquist-indicator nyquist-ok">
+        ✅ f_s = 40 Hz > 2 · f_max = 30 Hz → NO hay aliasing
+      </div>
+    </div>
+    <div class="graph-card">
+      <h3><span class="icon">🔄</span> Señal Reconstruida desde las muestras</h3>
+      <canvas id="reconCanvas" width="520" height="280"></canvas>
+      <p style="color:#64748b; font-size:0.8rem; margin-top:8px; text-align:center;">Gris = señal original · Cyan = reconstrucción desde muestras</p>
+    </div>
+  </div>
+
+  <!-- Insight final -->
+  <div class="insight-box">
+    <h3>Clave para el examen</h3>
+    <p>
+      1. Dada una señal como suma de sinusoides, <strong>identificar las frecuencias</strong> de cada componente (si están en radianes, dividir ω entre 2π para obtener Hz).<br>
+      2. La <strong>f<sub>max</sub></strong> es la mayor de todas esas frecuencias → se ve como la barra más a la derecha en el espectro.<br>
+      3. Para evitar aliasing: <strong>f<sub>s</sub> > 2 · f<sub>max</sub></strong>.<br>
+      4. Mové el slider de f<sub>s</sub> por debajo de 2·f<sub>max</sub> y mirá cómo la reconstrucción se distorsiona → eso es <span style="color:#f87171;">aliasing</span>.
+    </p>
+  </div>
+
+</div>
+
+<script>
+const f1Slider = document.getElementById('f1');
+const f2Slider = document.getElementById('f2');
+const f3Slider = document.getElementById('f3');
+const fsSlider = document.getElementById('fs');
+let showComponents = true;
+
+function toggleComp() {
+  showComponents = !showComponents;
+  const btn = document.getElementById('toggleComponents');
+  btn.classList.toggle('active', showComponents);
+  btn.textContent = showComponents ? 'Sí' : 'No';
+  draw();
+}
+
+function getFreqs() {
+  return {
+    f1: parseInt(f1Slider.value),
+    f2: parseInt(f2Slider.value),
+    f3: parseInt(f3Slider.value),
+    fs: parseInt(fsSlider.value)
+  };
+}
+
+function signal(t, f1, f2, f3) {
+  let v = Math.sin(2 * Math.PI * f1 * t);
+  if (f2 > 0) v += 0.6 * Math.sin(2 * Math.PI * f2 * t);
+  if (f3 > 0) v += 0.3 * Math.sin(2 * Math.PI * f3 * t);
+  return v;
+}
+
+function drawAxes(ctx, w, h, xLabel, yLabel, xMax, yMax) {
+  const pad = { l: 50, r: 20, t: 15, b: 35 };
+  const plotW = w - pad.l - pad.r;
+  const plotH = h - pad.t - pad.b;
+
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1;
+  // horizontal grid
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + (plotH / 4) * i;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = '#64748b'; ctx.font = '11px monospace'; ctx.textAlign = 'right';
+    const val = yMax - (2 * yMax / 4) * i;
+    ctx.fillText(val.toFixed(1), pad.l - 6, y + 4);
+  }
+  // vertical grid
+  const numXTicks = 6;
+  for (let i = 0; i <= numXTicks; i++) {
+    const x = pad.l + (plotW / numXTicks) * i;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+    ctx.fillStyle = '#64748b'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText((xMax / numXTicks * i).toFixed(xMax < 5 ? 2 : 0), x, h - pad.b + 14);
+  }
+  // zero line
+  const zeroY = pad.t + plotH / 2;
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(pad.l, zeroY); ctx.lineTo(w - pad.r, zeroY); ctx.stroke();
+
+  return { pad, plotW, plotH };
+}
+
+function toCanvas(val, min, max, size) {
+  return ((val - min) / (max - min)) * size;
+}
+
+function drawTimeDomain() {
+  const canvas = document.getElementById('timeCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const { f1, f2, f3 } = getFreqs();
+  const duration = 1.0;
+  const yMax = 2.0;
+  const { pad, plotW, plotH } = drawAxes(ctx, w, h, 'Tiempo (s)', 'Amplitud', duration, yMax);
+
+  const steps = 800;
+  function plotSignal(fn, color, lineW) {
+    ctx.strokeStyle = color; ctx.lineWidth = lineW;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * duration;
+      const v = fn(t);
+      const x = pad.l + (t / duration) * plotW;
+      const y = pad.t + plotH / 2 - (v / yMax) * (plotH / 2);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  if (showComponents) {
+    if (f1 > 0) plotSignal(t => Math.sin(2*Math.PI*f1*t), '#f8717180', 1.2);
+    if (f2 > 0) plotSignal(t => 0.6*Math.sin(2*Math.PI*f2*t), '#4ade8080', 1.2);
+    if (f3 > 0) plotSignal(t => 0.3*Math.sin(2*Math.PI*f3*t), '#facc1580', 1.2);
+  }
+  plotSignal(t => signal(t, f1, f2, f3), '#f8fafc', 2.2);
+}
+
+function drawFreqDomain() {
+  const canvas = document.getElementById('freqCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const { f1, f2, f3 } = getFreqs();
+  const fMax = Math.max(f1, f2, f3, 5);
+  const xMax = fMax + 10;
+  const yMax = 1.2;
+  const { pad, plotW, plotH } = drawAxes(ctx, w, h, 'Frecuencia (Hz)', 'Magnitud', xMax, yMax);
+
+  const components = [];
+  if (f1 > 0) components.push({ f: f1, mag: 1.0, color: '#f87171' });
+  if (f2 > 0) components.push({ f: f2, mag: 0.6, color: '#4ade80' });
+  if (f3 > 0) components.push({ f: f3, mag: 0.3, color: '#facc15' });
+
+  const barW = 8;
+  components.forEach(c => {
+    const x = pad.l + (c.f / xMax) * plotW;
+    const barH = (c.mag / yMax) * plotH;
+    const y = pad.t + plotH - barH;
+
+    const grad = ctx.createLinearGradient(x, y, x, pad.t + plotH);
+    grad.addColorStop(0, c.color);
+    grad.addColorStop(1, c.color + '30');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x - barW/2, y, barW, barH);
+
+    ctx.fillStyle = c.color; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(c.f + ' Hz', x, y - 8);
+    ctx.fillText(c.mag.toFixed(1), x, y - 22);
+  });
+}
+
+function drawSampled() {
+  const canvas = document.getElementById('sampleCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const { f1, f2, f3, fs } = getFreqs();
+  const duration = 1.0;
+  const yMax = 2.0;
+  const { pad, plotW, plotH } = drawAxes(ctx, w, h, 'Tiempo (s)', 'Amplitud', duration, yMax);
+
+  // Original signal (gray)
+  ctx.strokeStyle = '#47556980'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = 0; i <= 600; i++) {
+    const t = (i / 600) * duration;
+    const v = signal(t, f1, f2, f3);
+    const x = pad.l + (t / duration) * plotW;
+    const y = pad.t + plotH / 2 - (v / yMax) * (plotH / 2);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Sample points
+  const numSamples = Math.floor(fs * duration);
+  const samples = [];
+  for (let i = 0; i <= numSamples; i++) {
+    const t = i / fs;
+    if (t > duration) break;
+    const v = signal(t, f1, f2, f3);
+    samples.push({ t, v });
+    const x = pad.l + (t / duration) * plotW;
+    const y = pad.t + plotH / 2 - (v / yMax) * (plotH / 2);
+
+    // vertical line
+    const zeroY = pad.t + plotH / 2;
+    ctx.strokeStyle = '#60a5fa40'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, zeroY); ctx.lineTo(x, y); ctx.stroke();
+
+    // dot
+    ctx.fillStyle = '#f87171';
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, 2*Math.PI); ctx.fill();
+    ctx.fillStyle = '#fca5a5';
+    ctx.beginPath(); ctx.arc(x, y, 2, 0, 2*Math.PI); ctx.fill();
+  }
+
+  // Nyquist status
+  const fmax = Math.max(f1, f2 || 0, f3 || 0);
+  const nyquist = 2 * fmax;
+  const statusEl = document.getElementById('nyquist-status');
+  if (fs > nyquist) {
+    statusEl.className = 'nyquist-indicator nyquist-ok';
+    statusEl.innerHTML = `✅ f<sub>s</sub> = ${fs} Hz > 2 · f<sub>max</sub> = ${nyquist} Hz → <strong>NO hay aliasing</strong>`;
+  } else {
+    statusEl.className = 'nyquist-indicator nyquist-bad';
+    statusEl.innerHTML = `❌ f<sub>s</sub> = ${fs} Hz ≤ 2 · f<sub>max</sub> = ${nyquist} Hz → <strong>HAY ALIASING</strong>`;
+  }
+
+  return samples;
+}
+
+function drawReconstructed() {
+  const canvas = document.getElementById('reconCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const { f1, f2, f3, fs } = getFreqs();
+  const duration = 1.0;
+  const yMax = 2.0;
+  const { pad, plotW, plotH } = drawAxes(ctx, w, h, 'Tiempo (s)', 'Amplitud', duration, yMax);
+
+  // Original signal (gray)
+  ctx.strokeStyle = '#64748b60'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = 0; i <= 600; i++) {
+    const t = (i / 600) * duration;
+    const v = signal(t, f1, f2, f3);
+    const x = pad.l + (t / duration) * plotW;
+    const y = pad.t + plotH / 2 - (v / yMax) * (plotH / 2);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Reconstruct using sinc interpolation (Whittaker-Shannon)
+  const numSamples = Math.floor(fs * duration);
+  const samples = [];
+  for (let i = 0; i <= numSamples; i++) {
+    const t = i / fs;
+    if (t > duration) break;
+    samples.push({ t, v: signal(t, f1, f2, f3) });
+  }
+
+  function sinc(x) { return x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x); }
+
+  ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  const steps = 600;
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * duration;
+    let reconstructed = 0;
+    for (const s of samples) {
+      reconstructed += s.v * sinc(fs * (t - s.t));
+    }
+    const x = pad.l + (t / duration) * plotW;
+    const y = pad.t + plotH / 2 - (reconstructed / yMax) * (plotH / 2);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+function draw() {
+  const { f1, f2, f3, fs } = getFreqs();
+  document.getElementById('f1-val').textContent = f1 + ' Hz';
+  document.getElementById('f2-val').textContent = f2 === 0 ? 'OFF' : f2 + ' Hz';
+  document.getElementById('f3-val').textContent = f3 === 0 ? 'OFF' : f3 + ' Hz';
+  document.getElementById('fs-val').textContent = fs + ' Hz';
+
+  const fmax = Math.max(f1, f2 || 0, f3 || 0);
+  document.getElementById('fmax-val').textContent = fmax + ' Hz';
+  document.getElementById('nyquist-val').textContent = (2*fmax) + ' Hz';
+
+  // Update formula
+  let formula = `sin(2π · ${f1} · t)`;
+  if (f2 > 0) formula += ` + 0.6 · sin(2π · ${f2} · t)`;
+  if (f3 > 0) formula += ` + 0.3 · sin(2π · ${f3} · t)`;
+  document.getElementById('formula-text').textContent = formula;
+
+  drawTimeDomain();
+  drawFreqDomain();
+  drawSampled();
+  drawReconstructed();
+}
+
+[f1Slider, f2Slider, f3Slider, fsSlider].forEach(s => s.addEventListener('input', draw));
+draw();
+</script>
+</body>
+</html>
