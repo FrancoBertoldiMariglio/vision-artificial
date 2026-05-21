@@ -1,0 +1,6 @@
+id,archivo,dominio,reto,alto,ancho,media,desv_estandar,entropia,mediana,min,max,p01,p99,rango_efectivo
+img_01,imagen_01_radiografia_torax.png,medico,#2 segmentacion pulmonar,365,512,129.6028,27.4503,6.7117,134.0000,35,199,75.0000,189.0000,114.0000
+img_02,imagen_02_angiografia_retinal.png,medico,#5 vasos + #1 drusen,170,170,16.9362,16.5129,5.2148,13.0000,0,226,0.0000,79.0000,79.0000
+img_03,imagen_03_citologia_celulas.png,medico,#3 separar celulas,385,512,212.9418,28.0928,4.5756,220.0000,59,255,77.0000,254.0000,177.0000
+img_04,imagen_04_grieta_pavimento.jpg,industrial,#5 grieta lineal,320,480,129.3298,14.5334,5.8409,131.0000,49,245,86.0000,162.0000,76.0000
+img_05,imagen_05_amazonas_rios.jpg,satelital,#5 rios dendriticos,900,1200,99.0425,73.4253,7.2256,81.0000,0,255,0.0000,242.0000,242.0000

@@ -50,3 +50,6 @@ actividades/*/datos/*.npz
 
 # Datasets CSV grandes especificos (agregar a mano cuando aparezcan archivos >50MB)
 **/02Dataset_sin_procesar.csv
+
+# Imágenes crudas descargadas (banco de candidatas, pesa ~20MB; respaldo trazable pero no se versiona)
+actividades/*/datos/raw/

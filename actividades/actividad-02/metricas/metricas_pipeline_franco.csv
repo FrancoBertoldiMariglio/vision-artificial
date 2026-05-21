@@ -1,0 +1,8 @@
+autor,imagen,dominio,reto,variante,es_ganadora,media,desv_estandar,entropia,mediana,p01,p99,rango,delta_media,delta_desv_estandar,delta_entropia,Δrango
+Franco,img_05,satelital,#5 estructuras lineales (ríos dendríticos) + #4 realzar bordes de cuerpos de agua,SE disco r=2,False,103.2110,125.1651,0.9737,0.0000,0.0000,255.0000,255.0000,4.1685,51.7398,-6.2519,13.0000
+Franco,img_05,satelital,#5 estructuras lineales (ríos dendríticos) + #4 realzar bordes de cuerpos de agua,SE disco r=5,True,89.5551,121.7228,0.9351,0.0000,0.0000,255.0000,255.0000,-9.4875,48.2975,-6.2905,13.0000
+Franco,img_05,satelital,#5 estructuras lineales (ríos dendríticos) + #4 realzar bordes de cuerpos de agua,SE disco r=8,False,75.7343,116.5185,0.8776,0.0000,0.0000,255.0000,255.0000,-23.3082,43.0932,-6.3480,13.0000
+Franco,img_05,satelital,#5 estructuras lineales (ríos dendríticos) + #4 realzar bordes de cuerpos de agua,SE disco r=12,False,63.4343,110.2354,0.8093,0.0000,0.0000,255.0000,255.0000,-35.6082,36.8101,-6.4163,13.0000
+Franco,img_C-08,satelital,"#4 realzar bordes y contornos urbanos (manzanas, calles, parques vs ciudad)",Black Hat disco r=3,False,4.9524,7.4137,3.5456,2.0000,0.0000,33.0000,33.0000,-135.0898,-21.1053,-3.3036,-104.0000
+Franco,img_C-08,satelital,"#4 realzar bordes y contornos urbanos (manzanas, calles, parques vs ciudad)",Black Hat disco r=5,True,10.0985,11.5084,4.6743,7.0000,0.0000,50.0000,50.0000,-129.9436,-17.0106,-2.1749,-87.0000
+Franco,img_C-08,satelital,"#4 realzar bordes y contornos urbanos (manzanas, calles, parques vs ciudad)",Black Hat disco r=8,False,15.8935,14.7352,5.3780,12.0000,0.0000,63.0000,63.0000,-124.1486,-13.7838,-1.4712,-74.0000
