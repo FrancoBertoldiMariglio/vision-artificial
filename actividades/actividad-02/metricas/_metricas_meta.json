@@ -28,7 +28,7 @@
     "descripcion": "Métricas pre/post y deltas de las variantes de img_05 y img_C-08 procesadas por Franco",
     "notebook_origen": "0X_pipeline_franco.ipynb",
     "dataset": "Selección Act 2 — img_05 + img_C-08",
-    "filas": 7,
+    "filas": 9,
     "columnas": {
       "autor": "(sin descripcion)",
       "imagen": "nombre de la imagen procesada del dataset",
