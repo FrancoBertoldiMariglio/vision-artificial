@@ -19,7 +19,7 @@ La metadata estructurada vive en `_metricas_meta.json` y este README.
 | Archivo | Experimento | Filas | Notebook origen |
 |---|---|---:|---|
 | `metricas_inventario_baseline.csv` | inventario_baseline | 5 | `01_inventario_dataset.ipynb` |
-| `metricas_pipeline_franco.csv` | pipeline_franco | 9 | `0X_pipeline_franco.ipynb` |
+| `metricas_pipeline_franco.csv` | pipeline_franco | 13 | `0X_pipeline_franco.ipynb` |
 
 ## Descripcion detallada de cada experimento
 
@@ -53,7 +53,7 @@ La metadata estructurada vive en `_metricas_meta.json` y este README.
 - **Descripcion**: Métricas pre/post y deltas de las variantes de img_05 y img_C-08 procesadas por Franco
 - **Notebook origen**: `0X_pipeline_franco.ipynb`
 - **Dataset**: Selección Act 2 — img_05 + img_C-08
-- **Filas**: 9
+- **Filas**: 13
 - **Columnas**:
   - `autor`: (sin descripcion)
   - `imagen`: nombre de la imagen procesada del dataset
