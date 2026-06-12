@@ -1,0 +1,1054 @@
+\documentclass[conference]{IEEEtran}
+% --------------------------------------------------------------
+%  Actividad 1 - Mejora de imagen: operaciones elementales
+%  Maestria en Inteligencia Artificial, UNIR - Vision Artificial
+%  Autor: Franco Bertoldi
+%  Entrega: 04 mayo 2026
+% --------------------------------------------------------------
+
+% ---------- Codificacion e idioma ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+
+
+% ---------- Espaciado y formato de títulos ----------
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+\setlength{\intextsep}{10pt}
+\setlength{\textfloatsep}{8pt}
+\setlength{\dbltextfloatsep}{6pt}
+\setlength{\dblfloatsep}{6pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{0pt}
+\vspace{-6pt}
+\renewcommand{\baselinestretch}{1.2}
+\raggedbottom  % evita stretching vertical entre parrafos cuando hay floats grandes
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{12pt}{6pt}                                                                                  
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}                                       
+\titlespacing*{\subsubsection}{0pt}{6pt}{3pt}
+\titlespacing*{\paragraph}{0pt}{6pt}{0.5em plus 0.1em}
+
+% ---------- Matematicas ----------
+\usepackage{amsmath,amssymb,amsfonts}
+
+% ---------- Figuras y tablas ----------
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{multirow}
+\usepackage{array}
+
+% ---------- Referencias y enlaces ----------
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Carpeta de figuras ----------
+\graphicspath{%
+  {../figuras/}%
+  {../figuras/01_seleccion/}%
+  {../figuras/02_estudio_imagenes/}%
+  {../figuras/03_negativo/}%
+  {../figuras/04_eq_global/}%
+  {../figuras/05_clahe/}%
+  {../figuras/06_gamma/}%
+  {../figuras/06_ganadores/}%
+  {../figuras/07_piecewise_descartada/}%
+  {../figuras/08_logaritmica/}%
+  {../figuras/09_intensity_slicing/}%
+  {../figuras/10_bitplane_slicing/}%
+  {../figuras/11_suma_constante/}%
+  {../figuras/12_promediado_antiruido/}%
+}
+
+\begin{document}
+
+% ============================================================
+%   TITULO Y AUTOR
+% ============================================================
+\title{Mejora de imágenes en condiciones de baja iluminación:\\
+  análisis comparativo de operaciones elementales sobre el dataset
+  \emph{The Dark Face}}
+
+\author{\IEEEauthorblockN{Franco Bertoldi}
+\IEEEauthorblockA{Maestría en Inteligencia Artificial\\
+Universidad Internacional de La Rioja (UNIR)\\
+Asignatura: Visión Artificial\\
+Email: bertoldifranco4@gmail.com}}
+
+\maketitle
+
+% ============================================================
+%   RESUMEN
+% ============================================================
+\begin{abstract}
+Las imágenes capturadas en condiciones de baja iluminación presentan
+histogramas concentrados en niveles bajos, contraste reducido y
+entropía limitada, lo que dificulta su interpretación automática y
+humana. Este trabajo evalúa diez operaciones elementales de
+preprocesamiento sobre cuatro imágenes representativas del dataset
+\emph{The Dark Face} de Yang et al.~\cite{Yang2020}, seleccionadas
+mediante un criterio cuantitativo de cobertura del espacio de
+características $(\mu, \sigma, H)$. Las técnicas evaluadas se agrupan
+en cuatro familias: ajustes de intensidad (negativo, logarítmica, ley
+de potencia, definida a trozos), procesado del histograma (ecualización
+global y CLAHE), \emph{slicing} (por nivel y por planos de bits) y
+operaciones aritméticas (suma de constante, promediado anti-ruido).
+Los resultados muestran que ninguna técnica domina universalmente:
+para escenas con información local rescatable
+(\texttt{03\_intermedia}), CLAHE con \emph{clipLimit}~$=6{,}0$ y
+\emph{tileGridSize}~$=8\times 8$ logra el mayor incremento de entropía
+($\Delta H = +1{,}68$ bits); para escenas muy oscuras
+(\texttt{01\_minima}, \texttt{02\_baja}), la transformación logarítmica
+calibrada ($c=c_0$) preserva la entropía y maximiza el realce de
+luminancia y contraste; para escenas con cola del histograma extendida
+(\texttt{04\_alto\_contraste}), gamma con $\gamma=0{,}5$ logra el
+mejor balance entre realce y preservación de las luces ya existentes.
+La técnica \emph{piecewise} por multiplicador se descarta tras
+análisis cuantitativo documentado. Estos hallazgos tienen aplicación
+directa en escenarios reales --vigilancia perimetral nocturna,
+conducción autónoma en baja luz, procesado documental con iluminación
+variable-- donde la elección del operador adecuado debe guiarse por la
+caracterización estadística previa de cada imagen. Se propone como
+línea futura una arquitectura en cascada que combine la mejora de
+realce con una etapa posterior de reducción de ruido.
+\end{abstract}
+
+\begin{IEEEkeywords}
+procesamiento de imagen, baja iluminación, ajuste de intensidad,
+ecualización de histograma, CLAHE, operaciones aritméticas,
+\emph{The Dark Face}.
+\end{IEEEkeywords}
+
+% ============================================================
+%   ÍNDICE
+% ============================================================
+\IEEEpeerreviewmaketitle
+
+\newpage
+{\small
+\setlength{\parskip}{2pt}
+\tableofcontents
+}
+\vspace{6pt}
+
+% ============================================================
+%   I. INTRODUCCION
+% ============================================================
+\section{Introducción}
+
+\IEEEPARstart{E}{l} procesamiento digital de imágenes es una etapa
+crítica en numerosos \emph{pipelines} de visión por computador, pues la
+calidad de las representaciones visuales recibidas por las etapas
+posteriores --segmentación, detección de objetos, clasificación--
+condiciona directamente su rendimiento. Cuando esas representaciones
+se obtienen en condiciones desfavorables, como la baja iluminación
+nocturna, el preprocesamiento adquiere un rol central: el desafío es
+\emph{recuperar información} que el sensor capturó de forma comprimida
+en un rango dinámico estrecho.
+
+Las aplicaciones que demandan procesamiento de imágenes nocturnas son
+abundantes y de impacto directo: videovigilancia urbana, conducción
+autónoma en condiciones de baja luz, detección de personas en
+operaciones de salvamento y observación astronómica. En todos estos
+casos, los sensores capturan escenas donde la mayoría de los píxeles
+ocupa la parte inferior del rango de intensidad, dejando los detalles
+relevantes virtualmente indistinguibles para la inspección directa. El
+dataset \emph{The Dark Face}~\cite{Yang2020} fue construido
+precisamente para estudiar este problema: contiene 6\,000 imágenes
+nocturnas reales tomadas en China --calles, edificios educativos,
+puentes y parques-- con anotaciones de rostros, y constituye el
+\emph{benchmark} de facto para evaluar mejoras de imagen en baja
+iluminación. La literatura reciente ha extendido el problema a
+arquitecturas profundas con múltiples enfoques (modelos generativos,
+\emph{retinex}, fusión multi-exposición); para una revisión exhaustiva
+del estado del arte véase~\cite{Li2022LowLight}.
+
+El presente trabajo se enmarca en la primera etapa de cualquier
+\emph{pipeline} de procesamiento de imagen: la mejora de la
+representación visual mediante \emph{operaciones elementales}
+\cite{Gonzalez2008}. Estas operaciones incluyen tanto las
+transformaciones \emph{punto a punto} --donde el valor del píxel de
+salida es función exclusiva del mismo píxel en la entrada,
+$B(x,y) = T(A(x,y))$-- como las \emph{operaciones aritméticas entre
+imágenes}, que combinan dos o más imágenes mediante suma, resta o
+promedio.
+
+Los objetivos específicos del trabajo son: (1)~aplicar y comparar diez
+operaciones elementales sobre un conjunto representativo de cuatro
+imágenes nocturnas; (2)~justificar cuantitativamente la selección
+mediante métricas estadísticas (media de luminancia, desviación
+estándar y entropía de Shannon); (3)~identificar patrones del histograma
+que favorezcan a una u otra técnica; y (4)~documentar críticamente las
+técnicas que resultan inadecuadas para este dataset, con las razones
+técnicas que motivan su descarte. La consecución de estos cuatro
+objetivos genera, además del aporte académico, una guía operacional
+reproducible: una tabla de decisión que vincula el régimen estadístico
+de la imagen de entrada con el operador óptimo, directamente aplicable
+a sistemas productivos de visión nocturna como los descritos en la
+Sección~\ref{sec:conclusiones}.
+
+El resto del documento se organiza como sigue. La
+Sección~\ref{sec:mm} describe el material y los métodos. La
+Sección~\ref{sec:resultados} presenta los resultados, con una vista
+general, el análisis por imagen, una comparación cruzada y la
+documentación de la técnica descartada. La
+Sección~\ref{sec:conclusiones} concluye y propone líneas futuras de
+mejora.
+
+% ============================================================
+%   II. MATERIAL Y METODOS
+% ============================================================
+\section{Material y métodos}
+\label{sec:mm}
+
+\subsection{Entorno de procesamiento}
+
+Todas las técnicas se implementaron en \emph{Python}~3.12 utilizando
+las bibliotecas estándar para procesamiento de imagen y cómputo
+numérico (\emph{OpenCV}~4.x para los operadores de histograma y la
+gestión del rango \texttt{uint8}; \emph{NumPy} para la aritmética
+vectorizada; \emph{Matplotlib} para la visualización). Los
+experimentos se documentaron en \emph{notebooks} ejecutables
+organizados por técnica, con almacenamiento de métricas en CSV plano
+(RFC~4180) para permitir su reanálisis con cualquier herramienta
+externa. La descripción algorítmica de cada operador se ofrece en lo
+sucesivo de forma agnóstica al lenguaje, en términos de su función
+matemática $T(r)$ sobre el nivel de gris~$r$.
+
+Esta sección describe el conjunto de imágenes seleccionadas, las diez
+técnicas evaluadas, el tratamiento del overflow numérico, las métricas
+empleadas y el procedimiento experimental. Las diez técnicas se
+aplicaron a las cuatro imágenes seleccionadas, en algunos casos con
+barridos de parámetros, totalizando los experimentos que se reportan
+en la Sección~\ref{sec:resultados}.
+
+\subsection{Conjunto de imágenes}
+
+El dataset oficial \emph{The Dark Face}~\cite{Yang2020} contiene 6\,000
+imágenes de entrenamiento/validación y 4\,000 imágenes de \emph{testing}
+capturadas en condiciones reales de baja iluminación nocturna en
+exteriores. Realizar un análisis manual e iterativo sobre esa cantidad
+es inviable en el alcance de esta actividad. Los autores del
+\emph{challenge} publicaron como recurso abierto un \emph{Sample
+Testing Set} de 100 imágenes (\texttt{track1.2\_test\_sample}) que
+constituye la muestra representativa de acceso público. Sobre
+este sample se aplicó un \textbf{muestreo sistemático} seleccionando
+una imagen cada cinco posiciones (índices 0, 5, 10, $\dots$, 95),
+obteniéndose 20 imágenes a color RGB de 8~bits por canal (formato
+\texttt{uint8}, profundidad total 24~bpp) y resolución
+$1\,080\times 720$ píxeles. Este criterio preserva la diversidad de escenas, es
+reproducible y evita el sesgo de seleccionar las primeras 20 (que por
+orden de captura podrían pertenecer a una misma sesión).
+
+\subsubsection{Justificación cuantitativa de la selección final}
+
+Sobre las 20 imágenes se computaron tres descriptores estadísticos
+del histograma de luminancia
+$Y = 0{,}299\,R + 0{,}587\,G + 0{,}114\,B$ (estándar
+ITU-R~BT.601~\cite{ITU-R-BT601}): \textbf{media} $\mu$ (indicador de
+iluminación global), \textbf{desviación estándar} $\sigma$
+(aproximación al contraste) y \textbf{entropía de
+Shannon}~\cite{Shannon1948}
+$H = -\sum_{l=0}^{L-1} p_l \log_2 p_l$ (cantidad media de información).
+
+Las cuatro imágenes elegidas para el laboratorio (índices 5, 10, 55 y
+95, renombradas como \texttt{01\_minima\_entropia},
+\texttt{02\_baja\_entropia}, \texttt{03\_intermedia} y
+\texttt{04\_alto\_contraste}) cubren el 100~\% del rango de luminancia
+media, el 75{,}8~\% del rango de contraste y el 98{,}1~\% del rango de
+entropía observados en la muestra (Tabla~\ref{tab:cobertura} y
+Fig.~\ref{fig:seleccion}). Esta distribución garantiza
+\textbf{representatividad estadística} de los regímenes presentes en el
+sample.
+
+\begin{table}[H]
+\centering
+\caption{Cobertura del rango muestral por las cuatro imágenes
+  seleccionadas.}
+\label{tab:cobertura}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+  \toprule
+  Métrica & Rango muestra & Rango elegidas & \% cubierto \\
+  \midrule
+  $\mu$    & $[4{,}80;\ 21{,}02]$  & $[4{,}80;\ 21{,}02]$  & 100{,}0 \\
+  $\sigma$ & $[13{,}23;\ 38{,}79]$ & $[19{,}43;\ 38{,}79]$ &  75{,}8 \\
+  $H$      & $[2{,}75;\ 5{,}40]$   & $[2{,}75;\ 5{,}35]$   &  98{,}1 \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{seleccion_dispersion.png}
+\caption{Proyección sobre el plano $(\sigma, H)$ del espacio de
+  características 3D $(\mu, \sigma, H)$ de las 20 imágenes muestreadas;
+  en rojo, las cuatro elegidas para el laboratorio. La cobertura sobre
+  $\mu$ se reporta en la Tabla~\ref{tab:cobertura}.}
+\label{fig:seleccion}
+\end{figure}
+
+\subsection{Técnicas aplicadas}
+
+Se aplicaron diez operadores elementales agrupados en cuatro familias.
+Cada técnica se aplicó a \textbf{las cuatro imágenes seleccionadas},
+y en aquellas con parámetros se realizó un barrido sistemático de los
+mismos. La taxonomía adoptada distingue entre \emph{operaciones punto
+a punto} ($B(x,y) = T(A(x,y))$, donde el valor del píxel de salida
+depende exclusivamente del valor del mismo píxel en la entrada, sin
+uso de vecindario espacial) y \emph{operaciones aritméticas entre
+imágenes} (que combinan dos o más imágenes en el dominio espacial). La
+formulación matemática íntegra de los diez operadores se resume en el
+Anexo~\ref{anx:pseudocodigo}, Tabla~\ref{tab:formulas}.
+
+\subsubsection{Ajuste de intensidad}
+
+\paragraph{Negativo} $T(r) = L - 1 - r$ con $L = 256$. Útil para
+realzar estructuras brillantes encerradas en regiones oscuras (método
+clásico en radiología~\cite{Gonzalez2008}). Es una operación
+determinística que deja invariantes $\sigma$ y $H$, modificando solo
+$\mu$ (la media se refleja: $\mu_{\text{post}} = 255 - \mu_{\text{pre}}$).
+
+\smallskip
+\paragraph{Logarítmica} $T(r) = c\,\log(1 + r)$. Expande el rango de
+los píxeles oscuros y comprime los claros, indicada en escenas con
+amplio rango dinámico y masa concentrada en las intensidades bajas.
+La constante $c$ se calibra para que $T(L-1) = L-1$, resultando
+$c_0 = (L-1)/\log(L) \approx 45{,}99$. Se evaluaron tres variantes:
+$c \in \{0{,}7\,c_0,\ c_0,\ 1{,}4\,c_0\}$.
+
+\smallskip
+\paragraph{Ley de potencia (gamma)} $T(r) = c\,r^{\gamma}$. Para
+$\gamma < 1$ se aclara la imagen (efecto similar al log pero
+parametrizable), para $\gamma > 1$ se oscurece. Se evaluaron
+$\gamma \in \{0{,}3,\,0{,}4,\,0{,}5,\,0{,}7\}$, con $\gamma = 0{,}4$
+incorporado a posteriori como configuración intermedia relevante para
+imágenes de bajo $\mu$ inicial.
+
+\smallskip
+\paragraph{Definida a trozos (\emph{piecewise})} Operador con dos tramos
+lineales y multiplicadores diferenciados, $T(r) = m_1 r$ para
+$r < 128$ y $T(r) = m_2 r$ para $r \geq 128$, con saturación a 255.
+Permite, en principio, aclarar más los píxeles oscuros que los claros,
+pero su aplicación a este dataset reveló limitaciones estructurales.
+La documentación completa del descarte se desarrolla en la
+Sección~\ref{sec:descartada}.
+
+\subsubsection{Procesado sistemático del histograma}
+
+\paragraph{Ecualización global} Construye una función de transformación
+que aproxima el histograma acumulado normalizado a la identidad
+$[0,L-1]$, redistribuyendo las intensidades hacia una distribución
+aproximadamente uniforme.
+
+\smallskip
+\paragraph{Ecualización adaptativa con límite de contraste (CLAHE)}
+El método CLAHE \cite{Pizer1987,Zuiderveld1994} divide la imagen en bloques disjuntos
+(\emph{tiles}) y ecualiza cada uno por separado, recortando
+el histograma a un valor máximo \emph{clip\,limit} para evitar la
+amplificación excesiva del ruido. Se evaluaron tres configuraciones:
+\emph{clipLimit}~$\in \{4{,}0,\ 6{,}0\}$ con \emph{tile}~$8\times 8$, y
+\emph{clipLimit}~$=4{,}0$ con \emph{tile}~$16\times 16$.
+
+\subsubsection{\emph{Slicing} (descomposición selectiva)}
+
+\paragraph{Por nivel de intensidad} Resalta selectivamente un rango
+$[A,B]$ del histograma, asignando los píxeles dentro del rango al
+valor máximo y dejando los exteriores en identidad (modo atenuado) o
+en cero (modo binario). Equivalente al \emph{window/level} usado en
+imagen médica.
+
+\smallskip
+\paragraph{Por planos de bits} Descompone la imagen en sus 8 planos
+binarios (un bit por píxel) y reconstruye usando solo los planos más
+significativos. Permite cuantificar cuánta información visual aportan
+los bits altos vs.\ los bajos.
+
+\subsubsection{Operaciones aritméticas}
+
+\paragraph{Suma de constante} $T(r) = r + k$. Ajusta el brillo global
+(\emph{offset}). Limitado por la saturación en los extremos.
+
+\smallskip
+\paragraph{Promediado de imágenes (anti-ruido)} Dado un conjunto
+$\{A_i(x,y)\}_{i=1}^M$ de capturas independientes con ruido aditivo
+gaussiano $\eta(x,y)$, el promedio
+$C(x,y) = \tfrac{1}{M}\sum_i A_i(x,y)$ tiende a la imagen libre de
+ruido $F(x,y)$ con varianza atenuada por un factor $M$:
+$\sigma_C^2 = \sigma^2 / M$. Se simuló este escenario inyectando
+ruido sintético sobre las imágenes elegidas y comparando para
+$M \in \{1,\ 4,\ 20\}$.
+
+\subsection{Tratamiento del \emph{overflow}: \emph{clipping}
+  vs.\ \emph{wraparound}}
+
+Las operaciones aritméticas sobre tipos enteros sin signo de 8~bits
+pueden producir valores fuera del rango admisible $[0,255]$. Se
+distinguen dos comportamientos: \textbf{aritmética modular}
+(\emph{wraparound}), donde $260 \to 4$, y \textbf{saturación}
+(\emph{clipping}), donde $260 \to 255$ y $-5 \to 0$. La aritmética
+modular genera artefactos en regiones saturadas; la saturación es el
+comportamiento esperado en procesamiento de imagen y el adoptado en
+este trabajo, mediante conversiones explícitas a aritmética en punto
+flotante cuando la operación intermedia lo requiere.
+
+\subsection{Métricas de evaluación}
+
+Para cada par (imagen, técnica) se reportan las tres métricas
+$(\mu, \sigma, H)$ pre y post-aplicación. La entropía se computa sobre
+el histograma de 256 niveles excluyendo celdas del histograma con probabilidad nula
+(\,$0\,\log 0 \equiv 0$). Adicionalmente se realiza una
+\textbf{inspección visual sistemática} de cada resultado, dado que las
+métricas estadísticas presentan limitaciones bien documentadas: una
+imagen con ruido amplificado tiende a presentar mayor entropía que su
+versión libre de ruido sin que esto implique mejora perceptual. Por
+este motivo, la selección de la configuración ganadora para cada
+imagen combina criterio cuantitativo y cualitativo.
+
+\subsection{Procedimiento experimental}
+
+El procedimiento se implementó en una serie de \emph{notebooks} Jupyter
+ejecutables, cada uno cubriendo un grupo de técnicas con sus
+correspondientes parámetros. Para cada experimento se generan: (i)~la
+imagen transformada por cada variante de la técnica, (ii)~el histograma
+pre y post-transformación, (iii)~una tabla cuantitativa de métricas
+exportada a CSV, y (iv)~una observación crítica que sintetiza los
+hallazgos. La separación entre datos (CSV plano siguiendo RFC 4180) y
+documentación (\texttt{README.md} en la carpeta
+\texttt{datos/metricas/}) asegura la compatibilidad con cualquier
+herramienta de análisis y la trazabilidad de los resultados.
+
+% ============================================================
+%   III. RESULTADOS
+% ============================================================
+\section{Resultados}
+\label{sec:resultados}
+
+Esta sección presenta los resultados en cuatro niveles. La
+Sección~\ref{sec:vista_general} ofrece una presentación general mediante
+una tabla resumen de los ganadores. La Sección~\ref{sec:por_imagen}
+analiza cada imagen por separado, justificando la técnica seleccionada
+como ganadora con apoyo en figuras comparativas y observación visual
+detallada. La Sección~\ref{sec:cruzada} extrae los patrones que
+emergen del conjunto. Finalmente, la Sección~\ref{sec:descartada}
+documenta la técnica explorada y descartada.
+
+\subsection{Vista general de los ganadores}
+\label{sec:vista_general}
+
+La Tabla~\ref{tab:ganadores} sintetiza la configuración seleccionada
+como ganadora para cada imagen, junto con los incrementos de las tres
+métricas. La Fig.~\ref{fig:ganadores} muestra la comparación visual
+original vs.\ ganador. Los histogramas pre/post de cada imagen se
+incluyen junto al análisis individual en la Sección~\ref{sec:por_imagen}.
+
+\begin{table}[H]
+\centering
+\caption{Técnicas seleccionadas como ganadoras por imagen.}
+\label{tab:ganadores}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrr@{}}
+  \toprule
+  Imagen & Ganadora & $\Delta\mu$ & $\Delta\sigma$ & $\Delta H$ \\
+  \midrule
+  01\_minima       & Log. $c{=}c_0$       & $+32{,}3$ & $+24{,}8$ & $-0{,}03$ \\
+  02\_baja         & Log. $c{=}c_0$       & $+50{,}1$ & $+26{,}2$ & $-0{,}03$ \\
+  03\_intermedia   & CLAHE $6/{(8{\times}8)}$ & $+40{,}1$ & $+24{,}9$ & \textbf{$+1{,}68$} \\
+  04\_alto         & Gam. $\gamma{=}0{,}5$ & $+32{,}9$ & $+10{,}0$ & $-0{,}04$ \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{ganadores_imagenes.png}
+\caption{Técnicas seleccionadas como ganadoras por imagen. Columna
+  izquierda: original. Columna derecha: aplicación de la técnica
+  seleccionada.}
+\label{fig:ganadores}
+\end{figure}
+
+Tres de las cuatro técnicas seleccionadas \emph{conservan
+aproximadamente la entropía} ($|\Delta H|<0{,}05$ bits) mientras
+elevan significativamente $\mu$ y $\sigma$. La excepción es CLAHE
+sobre \texttt{03\_intermedia}, que logra un incremento de $+1{,}68$
+bits de entropía: el mayor de todo el experimento. Este patrón --la
+diferencia entre técnicas que \emph{conservan} información y la que
+\emph{rescata} información local-- es el hallazgo metodológico central
+y se discute con detalle en la Sección~\ref{sec:cruzada}.
+
+\subsection{Análisis por imagen}
+\label{sec:por_imagen}
+
+\subsubsection{\texttt{01\_minima\_entropia}: logarítmica $c=c_0$}
+
+Esta imagen presenta el caso más extremo del dataset evaluado:
+$\mu=4{,}8$, $\sigma=19{,}4$ y $H=2{,}75$ bits, con más del 95~\% de
+los píxeles concentrados en niveles $r<10$. Visualmente la escena es
+casi completamente negra, con apenas algunos elementos luminosos de
+muy pequeña área. La Fig.~\ref{fig:comparativa_01} muestra la
+comparación entre el original y las dos candidatas más parecidas
+perceptualmente tras aplicar las técnicas evaluadas: la transformación
+logarítmica con $c=c_0$ y la transformación gamma con $\gamma=0{,}3$.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{comparativa_01_minima.png}
+\caption{\texttt{01\_minima\_entropia}: comparación entre original,
+  logarítmica con $c=c_0$ (ganador) y gamma con $\gamma=0{,}3$
+  (alternativa).}
+\label{fig:comparativa_01}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{histograma_01_minima_pre_post.png}
+\caption{\texttt{01\_minima\_entropia}: histograma pre (azul) y post
+  (naranja) tras la transformación logarítmica con $c=c_0$.}
+\label{fig:hist_01}
+\end{figure}
+
+Una inspección visual detallada revela que la versión logarítmica
+\textbf{introduce menos ruido} en las zonas oscuras planas que su
+contraparte exponencial, con una distribución de niveles que se
+percibe más natural. Por este motivo se selecciona la logarítmica
+como técnica ganadora para esta imagen, registrando
+$\mu_{\text{post}} = 37{,}1$, $\sigma_{\text{post}} = 44{,}2$ y
+$H_{\text{post}} = 2{,}72$.
+
+La preservación casi exacta de la entropía ($\Delta H = -0{,}03$ bits)
+confirma que la transformación no genera información nueva, sino que
+\emph{redistribuye} los niveles existentes hacia un rango más legible
+para el sistema visual humano. La Fig.~\ref{fig:hist_01} muestra el
+histograma pre y post: la masa concentrada en $r<10$ del original se
+estira hacia los grises medios, evidenciando el efecto peine
+discutido en la Sección~\ref{sec:cruzada}.
+
+\subsubsection{\texttt{02\_baja\_entropia}: logarítmica $c=c_0$}
+
+Con $\mu=7{,}2$ y $H=3{,}76$ bits, la imagen presenta un perfil
+estadístico cercano a \texttt{01} pero con una cola levemente más
+extendida. Visualmente se distingue un árbol a la izquierda --similar
+en composición al que aparece en \texttt{04\_alto\_contraste}-- y una
+figura humana a la derecha que en el original aparece como una mancha
+casi indistinguible. La Fig.~\ref{fig:comparativa_02} muestra la
+comparación entre el original y las dos candidatas evaluadas:
+logarítmica con $c=c_0$ y gamma con $\gamma=0{,}4$, ambas operadores
+algebraicos continuos sobre los que recae la decisión por el régimen
+comprimido del histograma.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{comparativa_02_baja.png}
+\caption{\texttt{02\_baja\_entropia}: comparación entre original,
+  logarítmica con $c=c_0$ (ganador) y gamma con $\gamma=0{,}4$
+  (alternativa).}
+\label{fig:comparativa_02}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{histograma_02_baja_pre_post.png}
+\caption{\texttt{02\_baja\_entropia}: histograma pre (azul) y post
+  (naranja) tras la transformación logarítmica con $c=c_0$.}
+\label{fig:hist_02}
+\end{figure}
+
+La transformación logarítmica con $c=c_0$ resulta la candidata
+ganadora por su superioridad cuantitativa en los dos descriptores
+clave del realce: produce $\Delta\mu = +50{,}1$ y
+$\Delta\sigma = +26{,}2$, frente a $\Delta\mu = +33{,}2$ y
+$\Delta\sigma = +12{,}9$ de la gamma con $\gamma=0{,}4$. Es decir,
+\textbf{realza la luminancia un 51\,\% más y duplica el aumento de
+contraste}, manteniendo la entropía prácticamente intacta
+($\Delta H = -0{,}03$ bits, comparable al $\Delta H = -0{,}01$ bits de
+gamma). Visualmente esto se traduce en una mejor diferenciación de
+\textbf{los detalles del hombre en el lado derecho de la escena}
+--incluyendo la silueta de su bufanda y la separación entre torso y
+fondo-- y de \textbf{los claros
+del fondo}, que se distinguen como elementos diferenciables y no como
+una sola masa negra. Las métricas finales son
+$\mu_{\text{post}} = 57{,}3$, $\sigma_{\text{post}} = 49{,}0$ y
+$H_{\text{post}} = 3{,}74$. El histograma pre/post
+(Fig.~\ref{fig:hist_02}) confirma el patrón de estiramiento de la masa
+oscura sin pérdida significativa de entropía.
+
+\subsubsection{\texttt{03\_intermedia}: CLAHE clip$=6$, tile $8\times 8$}
+
+Esta imagen, con $\mu=14{,}8$ y $H=5{,}07$ bits, contiene la mayor
+cantidad de \emph{información local rescatable} del dataset: peatones
+en la calle, paredes con texturas, comercios laterales con detalles
+estructurales. Las transformaciones globales (gamma, logarítmica)
+realzan los claros de manera uniforme y como consecuencia
+\textbf{pierden detalle en los costados de la escena} que en el
+original aparecen como zonas de penumbra. La
+Fig.~\ref{fig:comparativa_03} muestra la comparación cruzada entre el
+original y las tres alternativas evaluadas.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{comparativa_03_intermedia.png}
+\caption{\texttt{03\_intermedia}: comparación entre original, CLAHE
+  (ganador), gamma con $\gamma=0{,}5$ y logarítmica con $c=c_0$.}
+\label{fig:comparativa_03}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{histograma_03_intermedia_pre_post.png}
+\caption{\texttt{03\_intermedia}: histograma pre (azul) y post
+  (naranja) tras CLAHE con \emph{clipLimit}~$=6{,}0$ y
+  \emph{tileGridSize}~$=8\times 8$.}
+\label{fig:hist_03}
+\end{figure}
+
+CLAHE con \emph{clipLimit}~$=6{,}0$ y \emph{tileGridSize}~$=8\times 8$
+es la única técnica que recupera los detalles laterales, gracias a su
+naturaleza adaptativa por bloques. El incremento de entropía
+$\Delta H = +1{,}68$ bits es el máximo registrado en todo el estudio y
+no proviene de ruido amplificado --como podría sospecharse de un
+\emph{clip} alto-- sino del rescate genuino de los gradientes locales
+que en el original se encuentran comprimidos en pocos niveles. Las
+métricas finales son $\mu_{\text{post}} = 54{,}9$,
+$\sigma_{\text{post}} = 51{,}3$ y $H_{\text{post}} = 6{,}74$. La
+Fig.~\ref{fig:hist_03} confirma este rescate: el histograma post se
+extiende de manera \emph{continua} sobre el rango medio, sin el
+efecto peine característico de las transformaciones algebraicas.
+
+\subsubsection{\texttt{04\_alto\_contraste}: gamma $\gamma=0{,}5$}
+
+Con $\mu=21{,}0$ y $H=5{,}35$ bits, esta imagen es la menos oscura
+del conjunto y presenta una cola del histograma extendida hasta
+$\sim 150$ correspondiente a luces de farolería y carteles de fondo.
+Aplicar técnicas de ecualización adaptativa con parámetros agresivos
+provoca saturación de la cola alta y pérdida de gradación en las
+luces. La Fig.~\ref{fig:comparativa_04} muestra la comparación entre
+el original y las tres alternativas evaluadas.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{comparativa_04_alto.png}
+\caption{\texttt{04\_alto\_contraste}: comparación entre original,
+  gamma con $\gamma=0{,}5$ (ganador), CLAHE y logarítmica con $c=c_0$.}
+\label{fig:comparativa_04}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{histograma_04_alto_pre_post.png}
+\caption{\texttt{04\_alto\_contraste}: histograma pre (azul) y post
+  (naranja) tras la transformación gamma con $\gamma=0{,}5$.}
+\label{fig:hist_04}
+\end{figure}
+
+La transformación gamma con $\gamma=0{,}5$ alcanza el mejor balance
+para esta escena. Si bien una observación detallista del árbol a la
+izquierda revela que podría estar levemente más iluminado, la
+transformación logra que se note la \textbf{parte de la escena que
+queda más al fondo}, preservando al mismo tiempo la naturalidad de
+los carteles luminosos sin saturarlos al blanco puro. La métrica
+$\Delta H = -0{,}04$ bits indica que la transformación conserva
+prácticamente toda la información estadística original
+($\mu_{\text{post}} = 54{,}0$, $\sigma_{\text{post}} = 48{,}8$,
+$H_{\text{post}} = 5{,}31$). El histograma post
+(Fig.~\ref{fig:hist_04}) muestra el efecto peine atenuado típico de
+gamma con $\gamma$ moderado: los huecos entre niveles activados son
+más estrechos que los de la logarítmica sobre las imágenes 01 y 02.
+
+\subsection{Comparación cruzada y patrones emergentes}
+\label{sec:cruzada}
+
+Del análisis por imagen emergen tres patrones que sintetizan los
+hallazgos de este trabajo.
+
+\subsubsection{Técnicas que conservan vs.\ que rescatan información}
+
+La distinción más significativa entre las técnicas evaluadas no es
+``cuánto aclaran'' sino \emph{cómo} se relacionan con la entropía
+del histograma. Gamma y logarítmica son monotónicas: redistribuyen los niveles hacia
+otro rango, pero \emph{no crean ni destruyen niveles únicos}, lo que
+se refleja en $|\Delta H|<0{,}05$ bits. CLAHE, por el contrario,
+ecualiza localmente cada bloque generando estadísticas uniformes a
+partir de masas concentradas, lo que efectivamente \emph{rescata}
+información local que en el original permanecía en niveles
+indistinguibles. El $\Delta H = +1{,}68$ bits sobre
+\texttt{03\_intermedia} es la manifestación cuantitativa de este
+rescate.
+
+\subsubsection{La limitación de la entropía como métrica única}
+
+La entropía mide información estadística pero no calidad perceptual.
+Una configuración CLAHE más agresiva (\emph{clipLimit}~$=8$ o $10$)
+podría producir incluso mayor $H$ a costa de amplificar ruido en
+zonas planas, generando un grano artificial perceptualmente
+indeseable. La selección de CLAHE con \emph{clipLimit}~$=6$ sobre
+\texttt{03\_intermedia} obedece al balance entre rescate informacional
+y preservación de naturalidad, confirmado mediante inspección visual.
+
+Más allá de este caso particular, el experimento confirmó una
+observación general de carácter metodológico: \textbf{el criterio
+humano de inspección visual es decisivo cuando las métricas resultan
+comparables o engañosas}. Si el análisis se queda únicamente con los
+descriptores estadísticos, una configuración puede parecer ganadora
+porque aumenta mucho el contraste, mueve la media o suma entropía,
+pero al mirar la imagen no se está logrando realmente lo que se
+buscaba. Esta tensión entre lo que la métrica reporta y lo que la
+percepción visual valida fue un hallazgo recurrente durante la fase
+exploratoria, y justifica que la selección de los ganadores haya
+combinado los tres descriptores cuantitativos $(\mu, \sigma, H)$ con
+una observación visual sistemática.
+
+\subsubsection{El mejor operador depende del régimen del histograma}
+
+Las dos imágenes más oscuras (\texttt{01}, \texttt{02}) ganaron con
+la transformación logarítmica calibrada ($c=c_0$), debido a que
+aplicar ecualización adaptativa sobre histogramas casi totalmente
+comprimidos amplifica microvariaciones del sensor sin recuperar
+estructura real. Las dos
+imágenes con cola del histograma más extendida (\texttt{03},
+\texttt{04}) admiten distintos ganadores: \texttt{03} se beneficia de
+CLAHE por la riqueza de detalle local; \texttt{04} prefiere gamma con
+$\gamma=0{,}5$ por preservación de las luces brillantes ya
+existentes.
+
+\subsubsection{Efecto peine y suavidad perceptual del histograma post}
+
+Una observación cualitativa que las métricas no capturan, pero que la
+inspección de los histogramas pre/post sí revela, es la
+\textbf{morfología} de la distribución resultante. En las imágenes
+\texttt{01\_minima} y \texttt{02\_baja}, donde la masa original está
+fuertemente concentrada en niveles $r<10$, el estiramiento que produce
+la transformación logarítmica genera un histograma con la
+\textbf{forma característica de un peine}: ciertos niveles de gris
+quedan vacíos o con un recuento muy reducido entre niveles
+densamente poblados. Esta discontinuidad en el dominio destino,
+aunque no degrada la entropía, se traduce visualmente en
+\emph{saltos de color} entre regiones que en la realidad eran
+continuas, comprometiendo la suavidad perceptual de la imagen.
+
+CLAHE, aplicado sobre \texttt{03\_intermedia}, evita este patrón
+porque su naturaleza adaptativa por bloques no estira monolíticamente
+la masa concentrada: redistribuye localmente, lo que produce un
+histograma post de forma más natural, manteniendo la presencia en los
+oscuros pero trayendo masa hacia el centro del rango. Esto se
+manifiesta en un desplazamiento simultáneo de la media y la
+desviación estándar sin abrir huecos. La gamma con $\gamma=0{,}5$
+aplicada a \texttt{04\_alto\_contraste}, por su parte, introduce un
+efecto peine \emph{atenuado} respecto a la logarítmica: el menor
+espaciado entre niveles activados resulta en saltos tonales menos
+perceptibles para el sistema visual humano.
+
+\subsubsection{Ruido residual amplificado en imágenes muy oscuras}
+
+Una limitación reconocida de las técnicas algebraicas continuas
+(logarítmica, gamma) cuando se aplican sobre imágenes con masa
+fuertemente concentrada en oscuros (\texttt{01\_minima} y
+\texttt{02\_baja}) es la amplificación del ruido del sensor presente
+en las zonas planas. Tras la aplicación de la logarítmica con
+$c=c_0$, las regiones oscuras uniformes que en el original aparecían
+como negro sólido revelan \textbf{manchas blancas dispersas}
+correspondientes a microvariaciones del sensor que la transformación
+expandió hasta niveles visibles. Este ruido residual es
+estructuralmente inevitable con operadores punto a punto: el operador
+no puede distinguir entre señal genuina y ruido cuando ambas
+comparten el mismo rango de intensidad de entrada. Esta limitación
+motiva la propuesta de un \emph{pipeline} en cascada
+(Sección~\ref{sec:conclusiones}), donde una etapa posterior de reducción
+de ruido ataque exclusivamente el grano amplificado sin retroceder
+en el realce conseguido.
+
+\subsection{Técnica explorada y descartada: piecewise por
+  multiplicador}
+\label{sec:descartada}
+
+Durante la fase exploratoria se evaluó un operador piecewise por
+multiplicador con dos tramos diferenciados ($m_1=2{,}0$ a $6{,}0$
+sobre $[0,127]$ y $m_2=1{,}5$ a $3{,}5$ sobre $[128,255]$, con
+saturación). La Fig.~\ref{fig:piecewise_descartada} muestra el
+resultado visual sobre las cuatro imágenes seleccionadas.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{piecewise_imagenes.png}
+\caption{Resultado del operador piecewise por multiplicador
+  ($m_1=6{,}0$, $m_2=3{,}5$) aplicado a las cuatro imágenes
+  seleccionadas. Obsérvese la saturación de las luces brillantes en
+  \texttt{04\_alto\_contraste}.}
+\label{fig:piecewise_descartada}
+\end{figure}
+
+\textbf{Esta técnica se descarta} del conjunto final por tres
+razones técnicas que se detallan a continuación.
+
+\subsubsection{Inactividad efectiva del segundo tramo}
+
+En las cuatro imágenes seleccionadas, más del 95~\% de los píxeles
+ocupan niveles $r<30$, muy por debajo del \emph{breakpoint} elegido ($r=128$).
+El segundo tramo actúa sobre una fracción marginal de la imagen y la
+transformación se reduce, en la práctica, a un único multiplicador con
+saturación. Esta condición es estructural del dataset: cualquier
+breakpoint que distribuyera píxeles equilibradamente quedaría tan
+cercano al máximo de la masa que perdería su sentido conceptual.
+
+\subsubsection{Saturación destructiva en las luces}
+
+Con multiplicadores tales que $m_1 \cdot 127 > 255$, los píxeles con
+intensidad cercana al \emph{breakpoint} mapean al máximo mediante recorte. En
+\texttt{04\_alto\_contraste}, los carteles luminosos del fondo
+(intensidad $\sim 145$--$150$) caen al valor 255 y los píxeles más
+brillantes pierden por completo su gradación tonal: el aumento de
+$\sigma$ no proviene de un realce informacional genuino, sino del
+aplastamiento de la cola alta del histograma sobre el límite. Esto
+constituye \emph{destrucción de información}, no mejora.
+
+\subsubsection{Comparación cuantitativa}
+
+La comparación sobre \texttt{04\_alto\_contraste}, donde piecewise
+alcanzó su mayor $\sigma$, lo evidencia (Tabla~\ref{tab:descartada}).
+CLAHE supera a piecewise en entropía por $\sim 2{,}5$ bits. La
+$\sigma$ elevada de piecewise se origina en saturación destructiva,
+no en realce de detalle.
+
+\begin{table}[H]
+\centering
+\caption{Comparación cruzada sobre \texttt{04\_alto\_contraste}:
+  piecewise vs.\ alternativas evaluadas.}
+\label{tab:descartada}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+  \toprule
+  Técnica                              & $\mu_{\text{post}}$ & $\sigma_{\text{post}}$ & $H_{\text{post}}$ \\
+  \midrule
+  Original                             & 21{,}0 & 38{,}8 & 5{,}35 \\
+  Gamma $\gamma{=}0{,}5$               & 54{,}0 & 48{,}8 & 5{,}31 \\
+  CLAHE $6/{(8{\times}8)}$             & 56{,}9 & 56{,}3 & \textbf{6{,}86} \\
+  Piecewise $m_1{=}6{,}0,\,m_2{=}3{,}5$ & 77{,}8 & 89{,}2 & 4{,}36 \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================
+%   IV. CONCLUSIONES
+% ============================================================
+\section{Conclusiones}
+\label{sec:conclusiones}
+
+Este trabajo evaluó diez operaciones elementales de preprocesamiento
+sobre cuatro imágenes representativas del dataset \emph{The Dark
+Face}, seleccionadas mediante criterio cuantitativo de cobertura del
+espacio $(\mu, \sigma, H)$. Las principales conclusiones son:
+
+\begin{enumerate}
+\item \textbf{No existe una técnica universalmente óptima} para
+  imágenes en condiciones de baja iluminación. La elección adecuada
+  depende del régimen del histograma de cada escena: las imágenes con
+  histograma fuertemente comprimido se benefician más de
+  transformaciones algebraicas continuas (gamma, logarítmica),
+  mientras que las imágenes con cola del histograma extendida
+  permiten recuperar información local mediante operadores
+  adaptativos como CLAHE.
+
+\item \textbf{La entropía como métrica única es insuficiente}. La
+  entropía mide información estadística pero no calidad perceptual.
+  Una técnica que aumenta $H$ mediante amplificación de ruido produce
+  resultados visualmente inferiores a otra que conserva $H$ mientras
+  realza el contraste y el brillo de manera natural. La inspección
+  visual sistemática fue necesaria para complementar el análisis
+  cuantitativo y validar la selección final.
+
+\item \textbf{El descarte fundamentado de técnicas también aporta
+  conocimiento.} El operador piecewise por multiplicador, atractivo
+  en abstracto, resultó inadecuado para este dataset por tres
+  razones técnicas documentadas.
+
+\item \textbf{Toda técnica evaluada presenta artefactos
+  identificables}. Las transformaciones algebraicas (logarítmica,
+  gamma) sobre histogramas comprimidos generan el efecto peine en el
+  histograma destino y amplifican el ruido del sensor en zonas
+  oscuras planas, manifestado visualmente como manchas blancas
+  dispersas. La ecualización global produce saturación en zonas
+  brillantes. CLAHE, si bien evita estructuralmente estos dos
+  problemas, puede introducir bordes artificiales en la frontera
+  entre tiles cuando el contraste local entre bloques es muy alto.
+  Reconocer estos artefactos es condición necesaria para diseñar
+  \emph{pipelines} productivos que los mitiguen.
+\end{enumerate}
+
+\subsection{Aplicaciones prácticas}
+
+El conjunto de operadores estudiado --y particularmente los dos
+identificados como ganadores robustos (logarítmica calibrada para
+escenas muy oscuras, CLAHE para escenas con detalle local
+rescatable)-- tiene aplicación directa en escenarios reales donde la
+calidad de la imagen de entrada condiciona el rendimiento de las
+etapas analíticas posteriores. Tres dominios de impacto inmediato
+son:
+
+\begin{itemize}
+\item \textbf{Vigilancia perimetral nocturna}: detección de personas
+  u objetos en escenas con iluminación tendiente a cero, como
+  perímetros de comunidades cerradas o accesos a edificios sensibles.
+  El realce previo permite que los detectores operen
+  sobre representaciones más informativas, reduciendo la tasa de
+  falsos negativos en condiciones extremas.
+
+\item \textbf{Procesado documental con iluminación variable}:
+  digitalización de documentos en entornos como sucursales bancarias,
+  donde la iluminación oscila entre subexposición y reflejos
+  directos. La combinación de gamma y operadores de control de luces
+  permite homogeneizar la calidad del documento digital sin
+  intervención manual, requisito habitual de los flujos de validación
+  automatizada.
+
+\item \textbf{Visión por computador en entornos mineros}: en
+  Argentina la minería emplea cada vez más sistemas de detección
+  automática (plagas, fallos estructurales, presencia humana) en
+  interiores donde la luz disponible es muy limitada. Las técnicas
+  evaluadas en este trabajo constituyen una etapa de
+  preprocesamiento esencial para que los modelos de visión por
+  computador operen con tasas de error aceptables en ese tipo de
+  escenarios.
+\end{itemize}
+
+En todos estos casos, la elección de la técnica óptima depende del
+régimen del histograma de la imagen de entrada
+(Sección~\ref{sec:cruzada}), por lo que un sistema productivo debería
+incorporar una etapa previa de \emph{caracterización estadística} que
+dirija cada imagen al operador más adecuado.
+
+\subsection{Líneas futuras y mejoras propuestas}
+
+A partir de los hallazgos identificados, se proponen las siguientes
+líneas de mejora.
+
+\subsubsection{Pipeline de procesamiento en cascada}
+
+Para las imágenes más oscuras del conjunto (\texttt{01\_minima} y
+\texttt{02\_baja}), las técnicas evaluadas logran rescatar la
+estructura general de la escena, pero introducen --o no consiguen
+mitigar-- ruido visible en zonas oscuras planas. Una línea natural de
+mejora consiste en diseñar una arquitectura en cascada que combine
+(1)~la técnica de realce identificada como ganadora para cada imagen
+(logarítmica, gamma o CLAHE), seguida de (2)~una etapa de reducción
+de ruido. El \emph{promediado} de múltiples capturas, el filtro de
+\emph{mediana} u otros filtros de \emph{denoising} son candidatos naturales
+para esta segunda etapa. La hipótesis es que el ruido residual en las
+zonas planas se puede atenuar significativamente sin sacrificar el
+rescate informacional logrado en la primera etapa.
+
+\subsubsection{Procesamiento espacial avanzado}
+
+Las operaciones evaluadas en este trabajo son \emph{punto a punto} y
+\emph{aritméticas entre imágenes}, sin considerar el vecindario
+espacial de cada píxel. El siguiente paso natural es incorporar
+operadores espaciales: filtros de suavizado, detectores de bordes y
+filtros adaptativos que exploten la coherencia local de la imagen.
+
+% ============================================================
+%   DECLARACION SOBRE EL USO DE IA
+% ============================================================
+\section*{Declaración sobre el uso de inteligencia artificial}
+
+Se utilizó el modelo conversacional \emph{Claude} de Anthropic
+\cite{Anthropic2026} a través de la interfaz Claude Code como
+asistente durante el desarrollo de este trabajo. El uso se
+circunscribió a las siguientes tareas:
+
+\begin{itemize}
+\item \textbf{Estructuración del documento y revisión de redacción},
+  particularmente para asegurar consistencia entre las secciones de
+  Material y Métodos, Resultados y Conclusiones.
+\item \textbf{Generación de borradores iniciales de código Python}
+  para el cálculo de métricas y la aplicación de las diez operaciones
+  elementales. Todos los scripts y notebooks fueron posteriormente
+  revisados, ajustados y validados por el autor contra los resultados
+  teóricos esperados.
+\item \textbf{Contraste de los conceptos teóricos} con la bibliografía
+  oficial de la asignatura y con las fuentes citadas
+  (\cite{Gonzalez2008,Pizer1987,Yang2020,Zuiderveld1994}).
+\item \textbf{Asistencia en la composición del entorno LaTeX}
+  (plantilla IEEEtran, formato BibTeX, configuración de Tectonic).
+\end{itemize}
+
+\noindent\textbf{Aspectos no asistidos por IA}: la selección del
+dataset, la decisión metodológica de aplicar las diez técnicas
+específicas, el criterio cuantitativo de cobertura para elegir las
+cuatro imágenes, la \textbf{selección final de la técnica ganadora
+para cada imagen}, la interpretación crítica de los resultados y las
+conclusiones constituyen aportación original del autor. En particular,
+las justificaciones perceptuales por imagen (detección del detalle de
+la bufanda en \texttt{02\_baja}, identificación del trade-off
+contraste vs.\ ruido en CLAHE para \texttt{03\_intermedia},
+caracterización de la naturalidad preservada en gamma para
+\texttt{04\_alto\_contraste}) provienen de inspección visual humana.
+
+\noindent\textbf{Análisis crítico}: la asistencia de IA aceleró
+notablemente las fases de \emph{scaffolding} técnico (configuración del
+entorno, escritura del código de barrido de parámetros, generación
+de figuras comparativas) y la revisión de coherencia entre secciones,
+pero presentó limitaciones identificables: (i)~tendencia ocasional a
+sugerir técnicas no incluidas en el temario de la asignatura;
+(ii)~necesidad de verificar todas las referencias bibliográficas
+sugeridas, ya que algunas requirieron ajuste de DOI o año de
+publicación; (iii)~la interpretación semántica de los resultados
+visuales (cuándo una imagen ``se ve mejor'') siguió siendo una
+decisión humana, no automatizable.
+
+% ============================================================
+%   REFERENCIAS
+% ============================================================
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+% ============================================================
+%   ANEXOS
+% ============================================================
+\appendices
+
+\section{Formulación matemática de las técnicas evaluadas}
+\label{anx:pseudocodigo}
+
+La Tabla~\ref{tab:formulas} resume las diez técnicas en notación
+independiente de cualquier lenguaje, con $T:\{0,\dots,L{-}1\}\to\{0,\dots,L{-}1\}$,
+$L=256$ y saturación al rango admisible.
+
+\begin{table}[H]
+\centering
+\caption{Formulación matemática de los operadores evaluados.}
+\label{tab:formulas}
+\small
+\begin{tabular}{@{}lp{0.62\linewidth}@{}}
+  \toprule
+  Operador & Definición $T(r)$ \\
+  \midrule
+  Negativo                   & $L-1-r$ \\
+  Logarítmica                & $c \log(1+r)$ con $c=(L-1)/\ln L$ \\
+  Gamma                      & $(L-1)(r/(L-1))^{\gamma}$ \\
+  Piecewise mult.            & $m_1 r$ si $r<128$, $m_2 r$ si $r\geq 128$ \\
+  Ecualización global        & $(L-1) F_I(r)$, $F_I$ = CDF empírica \\
+  CLAHE                      & ecualización local por tiles con recorte previo del histograma a \texttt{clipLimit} \\
+  Slicing por nivel          & $L-1$ si $r\in[A,B]$; $r$ o $0$ en otro caso \\
+  Slicing planos de bits     & $\sum_{b\in S} 2^b\,\textit{bit}_b(r)$, $S\subseteq\{0,\dots,7\}$ \\
+  Suma constante             & $r+k$ \\
+  Promediado anti-ruido      & $\tfrac{1}{M}\sum_{i=1}^M I_i$ con $M$ capturas \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+\smallskip\noindent
+\textbf{Material complementario.} Las tablas completas $(\mu,\sigma,H)$
+pre y post para cada combinación (imagen, configuración) están como
+CSVs RFC~4180 en \texttt{datos/metricas/} (con \texttt{README.md} por
+experimento), cubriendo las diez técnicas más tres comparativas
+agregadas. Las figuras de los barridos individuales y sus histogramas
+pre/post viven en los directorios numerados \texttt{08\_} a
+\texttt{12\_} de \texttt{figuras/}.
+
+\end{document}

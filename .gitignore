@@ -53,3 +53,8 @@ actividades/*/datos/*.npz
 
 # Imágenes crudas descargadas (banco de candidatas, pesa ~20MB; respaldo trazable pero no se versiona)
 actividades/*/datos/raw/
+
+# Audios de clase (pesados, van a Notion/Drive)
+*.m4a
+*.mp3
+*.wav

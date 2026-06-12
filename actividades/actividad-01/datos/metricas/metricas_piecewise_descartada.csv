@@ -1,0 +1,5 @@
+imagen,configuracion,media_pre,media_post,delta_media,desv_estandar_pre,desv_estandar_post,delta_desv_estandar,entropia_pre,entropia_post,delta_entropia
+01_minima_entropia,"m1=6.0, m2=3.5, bp=128",4.8040,18.5670,13.7640,19.4250,45.9120,26.4870,2.7480,2.5740,-0.1740
+02_baja_entropia,"m1=6.0, m2=3.5, bp=128",7.1920,30.8590,23.6670,22.8570,51.7860,28.9300,3.7620,3.5750,-0.1870
+03_intermedia,"m1=6.0, m2=3.5, bp=128",14.8270,68.3880,53.5600,26.3970,76.2950,49.8980,5.0660,4.5170,-0.5490
+04_alto_contraste,"m1=6.0, m2=3.5, bp=128",21.0240,77.7730,56.7490,38.7920,89.1840,50.3920,5.3510,4.3570,-0.9940

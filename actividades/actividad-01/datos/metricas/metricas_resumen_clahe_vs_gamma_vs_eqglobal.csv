@@ -1,0 +1,17 @@
+imagen,variante,media,desv_estandar,entropia
+01_minima_entropia,"CLAHE-best (clip=6.0, tile=(8,8))",21.8500,30.4200,3.6800
+01_minima_entropia,Gamma-best (γ=0.5),18.9700,28.9500,2.7400
+01_minima_entropia,eq_global (nb03),115.5500,86.7800,2.6200
+01_minima_entropia,original,4.8037,19.4249,2.7479
+02_baja_entropia,"CLAHE-best (clip=6.0, tile=(8,8))",30.8400,37.2800,5.4000
+02_baja_entropia,Gamma-best (γ=0.7),14.9500,26.6100,3.7600
+02_baja_entropia,eq_global (nb03),114.7000,78.8900,3.6300
+02_baja_entropia,original,7.1922,22.8568,3.7618
+03_intermedia,"CLAHE-best (clip=6.0, tile=(8,8))",54.8800,51.3000,6.7400
+03_intermedia,Gamma-best (γ=0.7),28.2500,32.6400,5.0600
+03_intermedia,eq_global (nb03),125.3000,72.4700,4.8700
+03_intermedia,original,14.8273,26.3971,5.0660
+04_alto_contraste,"CLAHE-best (clip=6.0, tile=(8,8))",56.8800,56.3100,6.8600
+04_alto_contraste,Gamma-best (γ=0.7),34.8100,44.7300,5.3300
+04_alto_contraste,eq_global (nb03),128.9700,70.5600,5.0700
+04_alto_contraste,original,21.0235,38.7919,5.3511

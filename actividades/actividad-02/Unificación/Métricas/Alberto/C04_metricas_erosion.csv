@@ -1,0 +1,4 @@
+metodo,pixeles_detectados_%,componentes_totales,componentes_area_>=50,area_media_componentes_validas,area_mediana_componentes_validas,area_maxima,excentricidad_media
+Otsu invertido,5.546367694805195,21,9,1204.2222222222222,835.0,4374.0,0.6602212902858203
+"Erosión disco r=3, iter=1",3.533887987012987,12,9,768.3333333333334,535.0,2081.0,0.7394437722540509
+"Erosión disco r=3, iter=2",2.1966314935064934,10,8,540.625,345.5,1503.0,0.7582108450951204

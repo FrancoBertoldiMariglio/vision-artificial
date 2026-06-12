@@ -50,9 +50,9 @@ La metadata estructurada vive en `_metricas_meta.json` y este README.
 ### `metricas_pipeline_franco.csv`
 
 - **Experimento**: pipeline_franco
-- **Descripcion**: Métricas pre/post y deltas de las variantes de img_05 y img_C-08 procesadas por Franco
+- **Descripcion**: Métricas pre/post y deltas de las variantes de img_tuteja y img_C-08 procesadas por Franco
 - **Notebook origen**: `0X_pipeline_franco.ipynb`
-- **Dataset**: Selección Act 2 — img_05 + img_C-08
+- **Dataset**: Selección Act 2 — img_tuteja + img_C-08
 - **Filas**: 13
 - **Columnas**:
   - `autor`: (sin descripcion)

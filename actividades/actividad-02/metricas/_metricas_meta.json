@@ -25,9 +25,9 @@
   },
   "metricas_pipeline_franco.csv": {
     "experimento": "pipeline_franco",
-    "descripcion": "Métricas pre/post y deltas de las variantes de img_05 y img_C-08 procesadas por Franco",
+    "descripcion": "Métricas pre/post y deltas de las variantes de img_tuteja y img_C-08 procesadas por Franco",
     "notebook_origen": "0X_pipeline_franco.ipynb",
-    "dataset": "Selección Act 2 — img_05 + img_C-08",
+    "dataset": "Selección Act 2 — img_tuteja + img_C-08",
     "filas": 13,
     "columnas": {
       "autor": "(sin descripcion)",

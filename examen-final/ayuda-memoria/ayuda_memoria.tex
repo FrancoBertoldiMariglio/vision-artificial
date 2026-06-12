@@ -1,0 +1,314 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=1.2cm,top=1cm,bottom=1.2cm]{geometry}
+\usepackage{multicol}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+\definecolor{azul}{HTML}{1F3A93}
+\definecolor{rojo}{HTML}{B03A2E}
+\definecolor{verde}{HTML}{1E8449}
+\definecolor{grisclaro}{HTML}{F2F3F4}
+
+\hypersetup{colorlinks=true,linkcolor=azul,urlcolor=azul}
+
+\titleformat{\section}{\normalfont\large\bfseries\color{azul}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\bfseries\color{azul}}{\thesubsection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{6pt}{2pt}
+\titlespacing*{\subsection}{0pt}{4pt}{1pt}
+
+\setlist[itemize]{leftmargin=*,itemsep=0pt,topsep=1pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=*,itemsep=0pt,topsep=1pt,parsep=0pt}
+
+\setlength{\columnsep}{0.6cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+
+% Cajas
+\newtcolorbox{tip}{colback=verde!8,colframe=verde!60!black,boxrule=0.4pt,arc=2pt,left=4pt,right=4pt,top=2pt,bottom=2pt}
+\newtcolorbox{trap}{colback=rojo!8,colframe=rojo!70!black,boxrule=0.4pt,arc=2pt,left=4pt,right=4pt,top=2pt,bottom=2pt}
+\newtcolorbox{form}{colback=grisclaro,colframe=azul!30,boxrule=0.4pt,arc=2pt,left=4pt,right=4pt,top=2pt,bottom=2pt}
+
+\newcommand{\tipB}[1]{\begin{tip}\textbf{\color{verde!60!black}Tip:} #1\end{tip}}
+\newcommand{\trapB}[1]{\begin{trap}\textbf{\color{rojo!70!black}Trampa:} #1\end{trap}}
+
+\title{\vspace{-1.2cm}\textbf{\color{azul}Visión Artificial --- Ayuda Memoria Examen Final}}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1cm}
+
+\begin{center}
+\small\textit{Formulario, interpretaciones y trampas típicas. Permitido: calculadora con \texttt{log}.}
+\end{center}
+
+\begin{multicols}{2}
+
+%====================================================================
+\section{Fundamentos y dB}
+
+\subsection{Imagen digital}
+\begin{itemize}
+  \item Imagen 8 bits $\Rightarrow$ niveles $r\in[0,255]$, $2^8{=}256$ valores.
+  \item Imagen $n$ bits $\Rightarrow 2^n$ niveles.
+  \item Pixel = unidad mínima. Resolución = $M\times N$ píxeles.
+  \item Tamaño en bits: $M\cdot N\cdot b$ (gris); $\times 3$ en RGB.
+\end{itemize}
+
+\subsection{Nivel sonoro en decibelios}
+\begin{form}
+\[ L = 10\,\log_{10}\!\left(\frac{I}{I_0}\right) \text{ dB}, \quad I_0 = 10^{-12}\,\text{W/m}^2 \]
+\end{form}
+
+\textbf{Diferencia entre dos sonidos:}
+\[ \Delta L = L_A - L_B = 10\,\log_{10}\!\left(\frac{I_A}{I_B}\right) \]
+
+\textbf{Inversa (de dB a cociente de intensidades):}
+\[ \frac{I_A}{I_B} = 10^{\,\Delta L / 10} \]
+
+\tipB{Valores de log que conviene memorizar:
+$\log_{10}2{=}0{,}301$; $\log_{10}3{=}0{,}477$; $\log_{10}4{=}0{,}602$;
+$\log_{10}5{=}0{,}699$; $\log_{10}7{=}0{,}845$.
+Con esto descomponés $400 = 4\cdot 10^2$ y resolvés mentalmente.}
+
+\textbf{Ejemplo:} A es 34 dB más fuerte $\Rightarrow I_A/I_B = 10^{3{,}4} \approx 2512$.
+
+%====================================================================
+\section{Transformaciones de intensidad}
+
+\subsection{Lineal global}
+\begin{form}
+\[ s = a\,r + b, \quad a=\frac{s_{\max}-s_{\min}}{r_{\max}-r_{\min}}, \quad b = s_{\min} - a\,r_{\min} \]
+\end{form}
+
+\begin{itemize}
+  \item $a>1$: \textbf{expansión} de contraste (ensancha diferencias).
+  \item $0<a<1$: \textbf{compresión} (acerca intensidades).
+  \item $a<0$: invierte (negativo si $s = 255 - r$).
+\end{itemize}
+
+\subsection{Potencia / Gamma}
+\begin{form}
+\[ s = c\,r^{\gamma} \]
+\end{form}
+Con dos pares $(r_1,s_1),(r_2,s_2)$:
+\[ \gamma = \frac{\ln(s_2/s_1)}{\ln(r_2/r_1)}, \qquad c = \frac{s_1}{r_1^{\gamma}} \]
+
+\begin{itemize}
+  \item $\gamma<1$: aclara la imagen (resalta oscuros).
+  \item $\gamma>1$: oscurece (resalta brillantes).
+  \item $\gamma=1$ con $c=1$: identidad.
+\end{itemize}
+
+\subsection{Logarítmica}
+\[ s = c\,\log(1+r), \quad c = \frac{255}{\log(1+r_{\max})} \]
+Comprime rango dinámico amplio (típico para Fourier).
+
+\subsection{Lineal a trozos}
+Para puntos $(0,0), (r_1,s_1), (r_2,s_2), (255,255)$:
+cada tramo $T_i(r) = a_i r + b_i$ con
+$a_i = \Delta s/\Delta r$, $b_i$ por continuidad.
+
+\textbf{Por tramo:} pendiente $>1 \Rightarrow$ expansión local; pendiente $<1 \Rightarrow$ compresión local.
+
+\trapB{Verificá siempre continuidad en los nodos: $T_i(r_i)=T_{i+1}(r_i)$. Si no encaja, te equivocaste en $b$.}
+
+%====================================================================
+\section{Filtrado espacial}
+
+\subsection{Correlación vs convolución}
+\textbf{Correlación} ($I\star h$): desliza $h$ directo sobre $I$ y suma productos.
+\textbf{Convolución} ($I*h$): rota $h$ \textbf{180°} antes de correlacionar.
+\[ (I*h)(x,y) = \sum_{i,j} h(i,j)\,I(x-i,\,y-j) \]
+
+\begin{itemize}
+  \item Si $h$ es \textbf{simétrico} (Gaussiano, Laplaciano clásico, box): correlación $=$ convolución.
+  \item Si $h$ es \textbf{asimétrico} (Sobel, detectores direccionales): \textbf{NO} son iguales; cambia el signo y la dirección que se realza.
+\end{itemize}
+
+\trapB{El enunciado distingue ``aplicar como correlación'' o ``como convolución''. Antes de calcular: ¿el kernel es simétrico? Si no, rotalo 180° para convolución.}
+
+\subsection{Padding (relleno de bordes)}
+\begin{itemize}
+  \item \textbf{Zero padding}: ceros afuera. Oscurece bordes.
+  \item \textbf{Replicación}: copia el píxel del borde. Más realista.
+  \item \textbf{Espejo / reflexión}: simetría sobre el borde.
+\end{itemize}
+Para pixel interior (ventana cabe en la imagen) el resultado \textbf{no depende} del padding.
+
+\subsection{Filtros de suavizado}
+\textbf{Media (box) $3\times 3$:} todos $1/9$.
+\textbf{Gaussiano $3\times 3$ normalizado por $1/16$:}
+\[ h_G = \tfrac{1}{16}\begin{pmatrix}1&2&1\\2&4&2\\1&2&1\end{pmatrix} \]
+
+Centro $4/16{=}0.25$, lados $2/16{=}0.125$, esquinas $1/16{=}0.0625$.
+
+\textbf{Estimar $\sigma$ del kernel discreto:} usa $G(r)=K\exp(-r^2/2\sigma^2)$.
+De $G(0)=4$ y $G(1)=2$:
+\[ \exp\!\left(-\tfrac{1}{2\sigma^2}\right) = \tfrac{1}{2} \;\Rightarrow\; \sigma^2 = \tfrac{1}{2\ln 2} \;\Rightarrow\; \sigma\approx 0{,}849 \]
+
+\tipB{El gaussiano reduce \textbf{varianza} del ruido aditivo preservando la media local. Mientras más grande $\sigma$, más suavizado y más se borran detalles finos.}
+
+\subsection{Filtro Laplaciano (realce)}
+Detector de bordes 2da derivada (isótropo):
+\[ h_L = \begin{pmatrix}0&-1&0\\-1&4&-1\\0&-1&0\end{pmatrix} \;\text{o}\; \begin{pmatrix}-1&-1&-1\\-1&8&-1\\-1&-1&-1\end{pmatrix} \]
+
+\textbf{Imagen realzada:}
+\begin{form}
+\[ f_R(x,y) = f(x,y) + \alpha\,g(x,y) \]
+\end{form}
+con $g = h_L * f$. Centro positivo $(+4$ o $+8)\Rightarrow$ usar $+\alpha$. Centro negativo $\Rightarrow -\alpha$.
+
+\subsection{Detección de bordes direccionales}
+Para resaltar \textbf{borde horizontal claro-arriba/oscuro-abajo} (correlación):
+\[ \begin{pmatrix}1&1&1\\0&0&0\\-1&-1&-1\end{pmatrix} \]
+Para \textbf{borde vertical claro-izq/oscuro-der}:
+\[ \begin{pmatrix}1&0&-1\\1&0&-1\\1&0&-1\end{pmatrix} \]
+Para invertir: signos cambiados.
+
+\textbf{Sobel:} igual estructura con pesos $\{1,2,1\}$ en lugar de $\{1,1,1\}$ (suaviza y deriva a la vez).
+
+\trapB{Si te dan ``filtro como convolución'' y la respuesta sale en el lugar equivocado: rotaron el kernel implícitamente. Calculá con el kernel rotado 180°.}
+
+\subsection{Saturación a uint8}
+Si $s<0\Rightarrow s=0$; si $s>255\Rightarrow s=255$. Es lo último que se hace.
+
+%====================================================================
+\section{Transformada de Fourier}
+
+\subsection{Muestreo --- Nyquist-Shannon}
+\begin{form}
+\[ f_s \geq 2\,f_{\max} \quad (f_{\text{Nyquist}} = f_s/2) \]
+\end{form}
+Si $f_s < 2f_{\max}$ $\Rightarrow$ \textbf{aliasing}: las altas frecuencias se ``pliegan'' sobre las bajas.
+
+\textbf{Cómo leer un espectro real:}
+\begin{itemize}
+  \item Es \textbf{simétrico} respecto a 0 (señal real).
+  \item Aparece replicado cada $f_s$ (periodicidad).
+  \item $f_{\max}$ = pico observable más alejado del origen.
+  \item Si los picos espejados se tocan/superponen $\Rightarrow$ ya hay aliasing.
+\end{itemize}
+
+\subsection{Espectros 2D --- reglas de oro}
+\begin{itemize}
+  \item \textbf{Patrón con rayas en dirección $\theta$} (líneas paralelas) $\Rightarrow$ espectro tiene energía en dirección \textbf{perpendicular} a $\theta$.
+  \item \textbf{Patrón con grilla/cuadros} $\Rightarrow$ espectro con cruz (energía en eje X e Y).
+  \item \textbf{Imagen natural (sin patrón fuerte)} $\Rightarrow$ espectro disperso, decae radialmente.
+  \item \textbf{Rotar la imagen 90°} $\Rightarrow$ el espectro rota 90° también.
+\end{itemize}
+
+\tipB{Regla mnemotécnica: en Fourier las direcciones se \textbf{rotan 90°}. Rayas verticales en la imagen $\Rightarrow$ línea horizontal de picos en el espectro.}
+
+\subsection{Filtrado en frecuencia}
+\begin{itemize}
+  \item \textbf{Pasa-bajos} (centro del espectro): suaviza, borra detalle fino.
+  \item \textbf{Pasa-altos} (anillo exterior): realza bordes, elimina iluminación lenta.
+  \item \textbf{Pasa-banda}: aísla un rango de frecuencias (patrones periódicos).
+\end{itemize}
+
+%====================================================================
+\section{Morfología matemática}
+
+\subsection{Operaciones básicas (imagen binaria)}
+Sea $I$ binaria (0=fondo, 1=objeto) y $se$ el elemento estructurante con origen marcado.
+
+\textbf{Erosión} $I\ominus se$: el píxel queda 1 sólo si \emph{todos} los píxeles cubiertos por $se$ (centrado ahí) son 1.
+\[ \text{Efecto: encoge, elimina detalles}\leq |se| \]
+
+\textbf{Dilatación} $I\oplus se$: el píxel queda 1 si \emph{algún} píxel cubierto por $se$ es 1.
+\[ \text{Efecto: expande, rellena huecos pequeños} \]
+
+\trapB{Si el origen de $se$ está \textbf{descentrado} (marcado con $*$), las operaciones son direccionales: la dilatación crece hacia donde apuntan los 1's del $se$, y la erosión sólo deja píxeles que tengan vecinos en esas direcciones.}
+
+\subsection{Apertura y cierre}
+\begin{form}
+\[ I\circ se = (I\ominus se)\oplus se \quad (\textbf{apertura}) \]
+\[ I\bullet se = (I\oplus se)\ominus se \quad (\textbf{cierre}) \]
+\end{form}
+
+\begin{itemize}
+  \item \textbf{Apertura:} elimina salientes finos (grosor $\leq |se|$). Suaviza contornos. Preserva tamaño del objeto principal.
+  \item \textbf{Cierre:} rellena huecos pequeños y une objetos cercanos. Suaviza contornos.
+  \item Son \textbf{idempotentes}: aplicar dos veces $=$ una.
+\end{itemize}
+
+\subsection{Gradientes morfológicos}
+\begin{form}
+\[ \nabla_{\text{int}} = I - (I\ominus se) \quad \text{(borde interior)} \]
+\[ \nabla_{\text{ext}} = (I\oplus se) - I \quad \text{(borde exterior)} \]
+\[ \nabla = (I\oplus se) - (I\ominus se) \quad \text{(borde total)} \]
+\end{form}
+
+\subsection{Conteo de objetos --- patrón típico}
+Para contar/aislar elementos por tamaño (ej. monedas grandes vs chicas):
+\begin{enumerate}
+  \item \textbf{Apertura} con $se$ del tamaño \emph{mínimo} que querés conservar $\Rightarrow$ elimina los menores.
+  \item \textbf{Dilatación} para recuperar tamaño original.
+  \item \textbf{AND lógico} con la imagen binaria original $\Rightarrow$ aísla sólo los grandes con su forma real.
+\end{enumerate}
+
+%====================================================================
+\section{Segmentación y modelos modernos (conceptual)}
+
+\subsection{Crecimiento de regiones}
+A partir de píxeles semilla, se agregan vecinos que cumplen un criterio de similitud (intensidad $\pm$ umbral). Sensible a la elección de semilla y umbral.
+
+\subsection{GVF --- Active Contour Models}
+Contorno inicial que se \textbf{contrae} (o expande) minimizando una función de energía
+\[ E = E_{\text{interna}} + E_{\text{imagen}} + E_{\text{externa}} \]
+Usa el \textbf{gradiente} (dirección de máxima variación) para detectar bordes. Bueno en biomédica (células, tumores). No requiere entrenamiento.
+
+\subsection{Watershed}
+Trata la imagen como mapa cartográfico (intensidad $=$ altura) y la \textbf{inunda} desde los mínimos locales. Las líneas donde se encuentran las cuencas son los bordes.
+\textbf{Problema}: sobresegmentación en imágenes ruidosas.
+
+\subsection{Crecimiento basado en grafos}
+Cada píxel $=$ nodo, conexiones $=$ aristas con peso según similitud de intensidad. Dos variantes:
+\begin{itemize}
+  \item \textbf{Graph-Cut}: corta aristas débiles.
+  \item \textbf{Agregación multiescala}: agrupa píxeles en regiones jerárquicamente.
+\end{itemize}
+
+\subsection{Modelos de IA}
+\textbf{YOLO} (You Only Look Once): detección + clasificación en tiempo real, salida $=$ \emph{bounding boxes} + clase. Sirve para vídeo (frame a frame).
+
+\textbf{SAM} (Segment Anything, Meta): segmentación universal preentrenada con $1{,}1$B máscaras. Modelo deep learning, no algorítmico.
+
+\trapB{Estos algoritmos NO son modelos entrenados (excepto YOLO/SAM): GVF, Watershed y Graph-cut son \textbf{matemáticos}. Distinguilos en respuestas teóricas.}
+
+%====================================================================
+\section{Tips finales --- checklist anti-fallo}
+
+\begin{enumerate}
+  \item \textbf{Convolución $\neq$ correlación} si el kernel es asimétrico. Rotá 180° antes.
+  \item \textbf{Saturación} a $[0,255]$ siempre al final, no en pasos intermedios.
+  \item \textbf{Continuidad} en transformaciones a trozos: verificá $T_i(r_i)=T_{i+1}(r_i)$.
+  \item \textbf{Pendiente}: $>1$ expande, $<1$ comprime.
+  \item \textbf{Gamma}: $\gamma<1$ aclara, $\gamma>1$ oscurece.
+  \item \textbf{Padding}: para píxeles interiores no afecta. Sólo importa en bordes.
+  \item \textbf{Espectro Fourier}: rota 90° respecto a la dirección del patrón.
+  \item \textbf{Nyquist}: $f_s \geq 2f_{\max}$. Si te bajan $f_s$ un X\%, evaluá si quedó por debajo.
+  \item \textbf{Morfología con $se$ descentrado}: operación direccional.
+  \item \textbf{Apertura} elimina salientes, \textbf{cierre} rellena huecos. No al revés.
+  \item \textbf{Histograma}: dos imágenes con mismo histograma pueden verse muy distintas; tras filtrar dejan de tener el mismo histograma (los píxeles de borde se promedian).
+  \item \textbf{Cálculo de filtro 3×3} (atajo): sumá productos elemento-a-elemento de la ventana y dividí por la suma de pesos (si no está normalizado).
+  \item \textbf{Logaritmos útiles}: $\log_{10}2{=}0{,}301$, $\log_{10}3{=}0{,}477$, $\log_{10}5{=}0{,}699$, $\log_{10}7{=}0{,}845$, $\ln 2{=}0{,}693$.
+  \item \textbf{Identidades}: $\log(ab)=\log a+\log b$, $\log(a/b)=\log a-\log b$, $\log(a^n)=n\log a$.
+  \item \textbf{Antes de entregar}: verificá unidades (dB vs cociente), rangos ($[0,255]$), continuidad de tramos.
+\end{enumerate}
+
+\end{multicols}
+
+\end{document}

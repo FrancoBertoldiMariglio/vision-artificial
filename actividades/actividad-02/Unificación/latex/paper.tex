@@ -1,0 +1,981 @@
+\documentclass[conference]{IEEEtran}
+% --------------------------------------------------------------
+%  Actividad 2 grupal - Vision Artificial
+%  Maestria en Inteligencia Artificial, UNIR
+%  Autores: F. Bertoldi, A. Luna, T. Lopez, A. Vigna, D. Campos
+%  Entrega: mayo 2026
+% --------------------------------------------------------------
+
+% ---------- Codificación e idioma ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+
+% ---------- Matemáticas (provee \text dentro de ecuaciones) ----------
+\usepackage{amsmath}
+
+% ---------- Paquetes gráficos y tablas ----------
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{url}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+
+% ---------- Espaciado compacto ----------
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\intextsep}{8pt}
+\setlength{\textfloatsep}{6pt}
+\setlength{\dbltextfloatsep}{6pt}
+\setlength{\dblfloatsep}{4pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{0pt}
+
+% ---------- Captions compactos ----------
+\captionsetup{font=footnotesize,labelfont=bf,labelsep=period}
+
+% ---------- Balance de columnas en última página ----------
+\usepackage{balance}
+
+% ---------- Posicionamiento fijo de flotantes ----------
+% El modificador [H] (mayúscula) coloca la figura/tabla exactamente
+% donde aparece en el código, sin que LaTeX la mueva por su cuenta.
+\usepackage{float}
+
+% ---------- Espaciado uniforme de títulos ----------
+% Estandariza el espaciado antes/después de \section, \subsection, etc.
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{4pt}{2pt}
+\titleformat*{\section}{\normalsize\bfseries\centering}
+\titleformat*{\subsection}{\small\bfseries}
+\titleformat*{\subsubsection}{\small\itshape}
+
+\graphicspath{{img/}}
+
+% ---------- Comando para grilla 2+1 (orig, result, hist centrado) ----------
+% Uso: \retofig{id}{caption}{label}
+\newcommand{\retofig}[3]{%
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.48\columnwidth}\centering
+  \includegraphics[width=\linewidth,height=0.85\linewidth,keepaspectratio]{panel_#1_orig.png}
+  \caption*{\scriptsize Original}
+\end{subfigure}\hspace{0.04\columnwidth}%
+\begin{subfigure}[t]{0.48\columnwidth}\centering
+  \includegraphics[width=\linewidth,height=0.85\linewidth,keepaspectratio]{panel_#1_result.png}
+  \caption*{\scriptsize Resultado del pipeline}
+\end{subfigure}
+
+\vspace{6pt}
+
+\begin{subfigure}[t]{0.85\columnwidth}\centering
+  \includegraphics[width=\linewidth,keepaspectratio]{panel_#1_hist.png}
+  \caption*{\scriptsize Histogramas pre/post}
+\end{subfigure}
+\caption{#2}
+\label{#3}
+\end{figure}}
+
+\title{Comparativa de pipelines espaciales y morfológicos sobre escenarios
+reales: aplicaciones médicas, industriales y satelitales}
+
+\author{%
+\IEEEauthorblockN{Franco Bertoldi, Andrés Luna, Tatiana López, Alberto Vigna, Denisse Campos}
+\IEEEauthorblockA{Máster en Inteligencia Artificial --- Visión Artificial\\
+Universidad Internacional de La Rioja (UNIR)\\
+Mayo de 2026}
+}
+
+\begin{document}
+\maketitle
+
+% ============================================================
+\begin{abstract}
+Este trabajo explora la aplicación de filtros espaciales (mediana,
+gaussiano, bilateral, CLAHE) y operaciones morfológicas básicas y
+avanzadas (apertura, clausura, Top~Hat blanco, Black~Hat, gradiente
+morfológico, apertura por reconstrucción) sobre un conjunto de diez
+imágenes reales pertenecientes a tres dominios contrastantes: médico
+(radiografía de tórax, mamografía, angiografía retinal, citología
+de Papanicolaou), industrial (rayones en acero, grietas en pavimento) y
+satelital (red fluvial amazónica, red fluvial del Misisipi, red vial
+urbana, escena urbana de Madrid). Para cada imagen se diseñó un
+pipeline específico al reto declarado para cada imagen y se
+compararon al menos tres configuraciones del operador principal,
+seleccionando la combinación más efectiva con base en métricas
+cuantitativas (media~$\mu$, desviación típica~$\sigma$, entropía de
+Shannon~$H$) y validación visual. El estudio confirma que la elección de
+las técnicas no depende del dominio sino de las propiedades
+radiométricas y geométricas locales: estructuras claras pequeñas se
+detectan con Top~Hat blanco, estructuras oscuras alargadas con
+Black~Hat lineal, cauces conectados anchos con apertura por
+reconstrucción, y bordes urbanos sutiles con Canny tras suavizado
+bilateral. Los principales artefactos observados (falsos positivos en
+fondos texturados, pérdida de bifurcaciones finas, contaminación por
+estructuras competitivas con perfil cromático similar) se discuten como
+limitaciones inherentes al paradigma elegido.
+\end{abstract}
+
+% ============================================================
+\section{Introducción}
+
+El procesamiento digital de imágenes constituye una herramienta
+fundamental en disciplinas tan diversas como el diagnóstico médico, la
+inspección industrial automatizada o la teledetección satelital. Dentro
+de este campo, los filtros espaciales y las operaciones morfológicas
+son técnicas clásicas que permiten reducir ruido, realzar bordes,
+extraer estructuras geométricas específicas y refinar segmentaciones
+preliminares~\cite{Gonzalez2008,Serra1982}.
+
+Los filtros espaciales operan sobre vecindades locales de píxeles:
+los filtros de paso bajo (mediana, gaussiano) atenúan ruido
+preservando o difuminando bordes según su naturaleza, mientras que los
+de paso alto (Sobel, Laplaciano, Canny) resaltan transiciones de
+intensidad~\cite{Canny1986,Tomasi1998}. Las operaciones morfológicas,
+por su parte, modifican la imagen en función de un \emph{elemento
+estructurante}~(SE) cuya forma y tamaño codifican la geometría de
+interés: la erosión y la dilatación son operadores básicos; la
+apertura y la clausura son sus composiciones; y los operadores
+avanzados Top~Hat, Black~Hat y gradiente morfológico realzan
+estructuras según su tamaño y polaridad respecto al
+SE~\cite{Vincent1993,Serra1982}.
+
+La selección apropiada de los filtros no responde a recetas
+universales sino que depende fuertemente del tipo de imagen y del
+objetivo concreto. El presente trabajo aborda exactamente esa cuestión
+con base en evidencia experimental: se procesan diez imágenes reales
+de tres dominios distintos, cada una asociada a uno de los cinco
+\emph{retos de mejora} identificados en la literatura aplicada
+(detalles finos en fondo complejo; refinamiento de segmentaciones;
+separación o reconexión de objetos; realce de bordes y contornos;
+detección de estructuras lineales y alargadas). Para cada imagen se
+construye un pipeline que combina filtros espaciales,
+operaciones morfológicas básicas y al menos una operación avanzada,
+se barren al menos tres configuraciones del operador principal y se
+selecciona la más efectiva mediante métricas cuantitativas y análisis
+visual. Los resultados confirman empíricamente que el dominio
+disciplinar (médico, industrial, satelital) no determina por sí solo
+la técnica adecuada; la decisión se toma contra las propiedades
+estadísticas y geométricas locales de cada imagen.
+
+% ============================================================
+\section{Material y métodos}
+
+\subsection{Software y herramientas}
+
+Los pipelines se implementaron en Python~3.12 utilizando OpenCV~4
+para los operadores morfológicos y espaciales~\cite{Bradski2000},
+NumPy~\cite{Harris2020} para las operaciones vectoriales sobre
+matrices de píxeles, scikit-image~\cite{Vanderwalt2014} como
+referencia complementaria para la apertura por reconstrucción y
+matplotlib~\cite{Hunter2007} para la generación de las figuras. Todos
+los pipelines son reproducibles desde el cuaderno Jupyter que
+acompaña esta memoria como material suplementario.
+
+\subsection{Conjunto de imágenes}
+
+Se trabajó con un total de diez imágenes seleccionadas de
+repositorios de acceso libre y específicos a cada dominio. Las
+imágenes médicas provienen del repositorio Open-i de la National
+Library of Medicine~\cite{OpenI}; las imágenes industriales
+provienen del dataset CrackForest~\cite{CrackForest}
+(grietas en pavimento) y de la base NEU Surface
+Defect~\cite{NEUDefect} (acero); las imágenes satelitales
+provienen del banco Kaggle~\cite{Tuteja2024} (escena fluvial
+montañosa, licencia CC0), del programa Copernicus de la
+ESA~\cite{Copernicus2024} (Madrid Sentinel-2) y de portales
+públicos equivalentes (NASA~GIBS/Worldview~\cite{NASAGIBS}) para
+las escenas restantes. Todas las imágenes se utilizaron sin
+modificación de su contenido, sólo con conversión a escala de
+grises (luminancia~$Y$) o procesamiento de canales específicos
+cuando lo exigió el pipeline.
+
+\subsubsection*{Criterios de selección}
+
+La selección de las diez imágenes siguió tres criterios. En primer
+lugar, \emph{representatividad del reto}: cada imagen debía
+ilustrar claramente uno de los cinco retos definidos sin
+ambigüedad sobre cuál es la estructura objetivo. En segundo lugar,
+\emph{accesibilidad y licencia abierta}: todas las imágenes
+provienen de repositorios públicos con licencia de uso libre
+(CC0, dominio público, licencia académica). En tercer lugar,
+\emph{diversidad inter-dominio dentro de un mismo reto}: cuando un
+reto se repite (caso del reto~\#5, presente en cinco imágenes), las
+imágenes se eligieron en dominios distintos (médico, industrial,
+satelital) y con sensores distintos para evidenciar que el operador
+adecuado depende de la imagen y no del dominio.
+
+\begin{table}[H]
+\caption{Inventario de las diez imágenes procesadas y reto asociado.}
+\label{tab:inventario}
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}l l l X@{}}
+\toprule
+\textbf{ID} & \textbf{Dominio} & \textbf{Reto} & \textbf{Contenido} \\
+\midrule
+mam        & médico    & \#1 & mamografía con microcalcificaciones \\
+ang        & médico    & \#1 & angiografía retinal por fluoresceína \\
+tor        & médico    & \#2 & radiografía de tórax PA \\
+cit        & médico    & \#3 & citología Papanicolaou \\
+ace        & industrial& \#5 & rayones en acero laminado \\
+gri        & industrial& \#5 & grietas en pavimento (CrackForest) \\
+mis        & satelital & \#5 & río Misisipi (delta lineal) \\
+rio        & satelital & \#5 & río montañoso asiático (Tuteja~2024) \\
+vial       & satelital & \#5 & red vial urbana de Bogotá \\
+mad        & satelital & \#4 & centro de Madrid (Sentinel-2) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Operadores empleados}
+
+Los operadores utilizados se agrupan en tres bloques (filtros
+espaciales de paso bajo y paso alto, operaciones morfológicas
+básicas y compuestas, y operaciones morfológicas avanzadas), más
+un discriminador cromático auxiliar empleado en uno de los casos
+satelitales:
+
+\textbf{Filtros espaciales de paso bajo (suavizado):} mediana con
+ventanas de tamaño $k\in\{3,5,7\}$ (no lineal, robusta frente a
+ruido impulsivo); gaussiano con $\sigma$ variable (lineal,
+óptimo para ruido aditivo); bilateral con parámetros
+$(d,\sigma_{\text{color}},\sigma_{\text{espacial}})$ calibrados
+(preserva bordes mientras
+atenúa textura interna)~\cite{Tomasi1998}; ecualización
+adaptativa CLAHE para realce de contraste local~\cite{Pizer1987}.
+
+\textbf{Filtros espaciales de paso alto (gradiente y bordes):} Sobel
+direccional y magnitud, Laplaciano, y el operador canónico de
+Canny con umbrales calibrados al contraste local~\cite{Canny1986}.
+
+\textbf{Operaciones morfológicas básicas y compuestas:} erosión y
+dilatación con elementos estructurantes disco, cuadrado, diamante y
+línea direccional (orientaciones $0^\circ,45^\circ,90^\circ,135^\circ$),
+y sus composiciones apertura y clausura.
+
+\textbf{Operaciones morfológicas avanzadas:} Top~Hat blanco
+($T_w = I - \gamma(I,B)$) y Black~Hat
+($T_b = \varphi(I,B) - I$) para realzar estructuras claras u
+oscuras respectivamente menores que el SE~\cite{Serra1982};
+gradiente morfológico
+($\nabla_m = \delta(I,B)-\varepsilon(I,B)$) para detección de
+fronteras; y apertura por reconstrucción geodésica $\gamma_R(I,B)$
+para preservar la forma original de componentes conectadas
+mayores al SE~\cite{Vincent1993}. En el caso del Top~Hat con SE
+línea direccional, la salida se calculó como la unión por máximo
+sobre cuatro orientaciones del SE
+($0^\circ,45^\circ,90^\circ,135^\circ$): el operador final devuelve
+$T_w(I,B_\theta)$ máximo sobre $\theta$, lo que garantiza la
+cobertura de estructuras lineales en cualquier dirección. Esta
+formulación es estándar para la detección de vasos retinianos,
+grietas en pavimento, redes viales y otras estructuras
+dendríticas o ramificadas donde no existe orientación dominante
+única.
+
+\textbf{Discriminador cromático adaptativo:} en uno de los
+pipelines satelitales se utilizó adicionalmente un filtro cromático
+HSV calibrado por sampling guiado. El procedimiento consiste en
+ejecutar una apertura por reconstrucción inicial sobre la
+luminancia para obtener un localizador aproximado de la clase
+objetivo, extraer de esos píxeles los percentiles $p5$--$p95$ de
+los canales matiz, saturación y valor, y construir un rango
+cromático con esos límites. Este enfoque resulta más robusto que
+fijar manualmente los umbrales HSV porque la calibración se
+recalcula automáticamente sobre cada imagen y se adapta al perfil
+cromático real de la escena.
+
+\subsection{Métricas de evaluación}
+
+Para cada imagen se reportan métricas globales del histograma antes y
+después del pipeline: media~$\mu$, desviación típica~$\sigma$ y
+entropía de Shannon~$H$ (en bits). El $\Delta\mu$ refleja
+desplazamientos del centro radiométrico (típicamente muy negativo
+tras Top~Hat o Black~Hat por anulación del fondo); el $\Delta\sigma$
+refleja ganancia de contraste entre clases relevantes (positivo en
+máscaras binarias bien separadas); $\Delta H$ tiende a ser muy
+negativo cuando la salida es próxima a binaria (la distribución se
+concentra en pocos valores). El umbral de Otsu~\cite{Otsu1979} se
+utilizó cuando el reto requería una máscara binaria. La validación
+visual complementaria se realizó mediante figuras de superposición
+(\emph{overlay}) de la máscara sobre la imagen original.
+
+\subsection{Procedimiento}
+
+Para cada imagen se siguió un mismo procedimiento, paso a paso:
+(i)~conversión a escala de grises o canal de trabajo según
+corresponda; (ii)~aplicación de un filtro espacial de suavizado para
+atenuar el ruido sin destruir la estructura objetivo; (iii)~aplicación
+de la operación morfológica avanzada principal con un SE inicial;
+(iv)~barrido de al menos tres configuraciones del operador principal
+(variando tamaño, forma u orientación del SE; o variando umbrales en
+el caso de Canny); (v)~limpieza posterior con apertura y/o clausura
+para refinar la máscara binaria cuando corresponda; (vi)~cálculo de
+las métricas pre/post y comparación cuantitativa entre variantes;
+(vii)~selección razonada de la configuración óptima.
+
+% ============================================================
+\section{Resultados}
+
+Esta sección presenta los resultados organizados por el reto declarado
+en el conjunto experimental. Para cada caso se describe el pipeline
+finalmente seleccionado, las tres configuraciones principales que se
+barrieron y las métricas alcanzadas. La Tabla~\ref{tab:consolidado}
+sintetiza los resultados cuantitativos de las diez imágenes.
+
+\begin{table}[H]
+\caption{Tabla consolidada de resultados: pipeline ganador y métricas
+$\mu$, $\sigma$ y $H$ (entropía de Shannon) pre/post de las diez
+imágenes procesadas. Las métricas se calculan sobre la imagen
+original en escala de grises (sufijo \emph{pre}) y sobre la salida
+final del pipeline (sufijo \emph{post}).}
+\label{tab:consolidado}
+\centering
+\tiny
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}l c l c c c c c c@{}}
+\toprule
+\textbf{ID} & \textbf{R} & \textbf{Pipeline ganador} & $\mu_\text{pre}$ & $\mu_\text{post}$ & $\sigma_\text{pre}$ & $\sigma_\text{post}$ & $H_\text{pre}$ & $H_\text{post}$ \\
+\midrule
+mam   & 1   & TH blanco disco $r{=}3$             &  64{,}4 &   3{,}4 & 40{,}6 &   7{,}2 & 6{,}31 & 3{,}07 \\
+ang   & 1   & CLAHE+gauss+TH lin.~$L{=}11$+claus. &  37{,}3 &   8{,}9 & 27{,}3 &  11{,}6 & 6{,}08 & 4{,}60 \\
+tor   & 2   & gauss+Otsu+apert+claus+grad.morf.   & 129{,}6 & 109{,}0 & 27{,}5 & 126{,}2 & 6{,}71 & 0{,}98 \\
+cit   & 3   & med.+Otsu inv.+apert.~$r{=}3$       & 212{,}6 &  13{,}2 & 28{,}1 &  56{,}5 & 4{,}60 & 0{,}29 \\
+ace   & 5   & bilat. + BH lineal $L{=}15$         & 124{,}0 &   3{,}0 & 24{,}5 &   9{,}4 & 6{,}30 & 2{,}79 \\
+gri   & 5   & BH lineal $L{=}21$ 4 orient.        & 129{,}3 &   6{,}0 & 14{,}5 &   6{,}5 & 5{,}84 & 4{,}09 \\
+mis   & 5   & mediana+apert+claus disco $r{=}5$   & 108{,}3 & 101{,}2 & 65{,}5 &  59{,}6 & 7{,}08 & 6{,}87 \\
+rio   & 5/2 & HSV+med+apert.\,recons.~$r{=}5$     &  75{,}4 &  25{,}3 & 33{,}8 &  76{,}2 & 6{,}85 & 0{,}47 \\
+vial  & 5   & gauss+TH lin.~$L{=}20$+Otsu 4 orient.& 91{,}7 &  32{,}0 & 58{,}1 &  84{,}5 & 7{,}66 & 0{,}55 \\
+mad   & 4   & bilateral + Canny $(42,127)$        & 140{,}0 &  43{,}1 & 28{,}5 &  95{,}6 & 6{,}85 & 0{,}66 \\
+\bottomrule
+\end{tabular}
+\\[3pt]
+\raggedright\scriptsize \textbf{R}: número de reto.
+\textbf{TH}: Top~Hat. \textbf{BH}: Black~Hat. \textbf{lin}: lineal.
+$H$ en bits. Valores $H_\text{post}$ cercanos a cero indican
+salida casi binaria (alto contraste entre clase y fondo).
+\end{table}
+
+\subsection{Reto~\#1: detalles finos en fondo complejo}
+
+Se atacaron dos imágenes con este reto: una mamografía con
+microcalcificaciones y una angiografía retinal por fluoresceína. En
+ambos casos las estructuras de interés son claras (microcalcificaciones
+en la mamografía; vasos contrastados en la angiografía) y de tamaño
+pequeño o lineal, lo que orienta la elección hacia el operador
+Top~Hat blanco.
+
+\textbf{Mamografía.} Pipeline: Top~Hat blanco aplicado
+directamente sobre la imagen en escala de grises con SE disco. Las
+tres configuraciones de SE comparadas fueron disco $r=2$, $r=3$ y
+$r=6$. El radio $r=3$ resulta el balance adecuado entre captura de
+microcalcificaciones (estructuras de pocos píxeles) y no
+sobre-detección del tejido glandular como ruido. La media cae de
+$\mu=64{,}4$ a $\mu=3{,}4$ por anulación del fondo glandular,
+comportamiento esperable del Top~Hat blanco que devuelve sólo los
+detalles claros locales (Tabla~\ref{tab:consolidado}, fila \emph{mam}).
+
+\retofig{mam}{Mamografía con microcalcificaciones (\emph{mam}):
+original, resultado tras Top~Hat blanco SE disco $r=3$,
+e histogramas pre/post. El Top~Hat anula el fondo glandular y
+devuelve sólo los detalles claros pequeños.}{fig:mam}
+
+\textbf{Angiografía retinal.} Pipeline: ecualización adaptativa
+CLAHE~\cite{Pizer1987} para realce de contraste vascular, seguido de
+suavizado gaussiano leve y Top~Hat blanco con SE línea direccional en
+cuatro orientaciones (unión por máximo). Las tres configuraciones
+del SE línea comparadas fueron longitudes $L=7$, $L=11$ y $L=15$.
+$L=11$ captura los vasos de calibre medio sin amplificar la textura
+fina retinal. Una clausura final con disco $r=2$ reconecta segmentos
+discontinuos del árbol vascular. Métricas en la fila \emph{ang} de
+la Tabla~\ref{tab:consolidado}.
+
+\retofig{ang}{Angiografía retinal (\emph{ang}): original, resultado
+tras CLAHE + Top~Hat blanco con SE línea $L=11$ en cuatro
+orientaciones + clausura, e histogramas pre/post.}{fig:ang}
+
+\subsection{Reto~\#2: refinamiento de segmentación}
+
+Se atacó este reto sobre una radiografía de tórax PA, donde se buscó
+una máscara estable de la región pulmonar útil para análisis
+posteriores.
+
+\textbf{Radiografía de tórax.} Pipeline: filtro gaussiano leve
+($k=9$, $\sigma=1$) para atenuar ruido, seguido de
+umbralización de Otsu invertida (los pulmones son las regiones
+oscuras), apertura con SE disco para eliminar motas pequeñas,
+clausura con SE disco para cerrar huecos vasculares internos al
+campo pulmonar, y finalmente gradiente morfológico como operador
+de realce de borde anatómico. Las cuatro configuraciones de SE
+disco comparadas fueron radios $r=2$, $r=5$, $r=8$ y $r=12$. El
+radio $r=5$ proporciona el mejor balance entre cobertura del
+campo pulmonar y rechazo de estructuras pequeñas espurias. El
+gradiente morfológico produce un mapa con $\sigma$ post de
+$126{,}2$, muy superior al $\sigma_\text{pre}=27{,}5$, indicando
+alto contraste entre la estructura realzada y el fondo (fila
+\emph{tor} en Tabla~\ref{tab:consolidado}).
+
+\retofig{tor}{Radiografía de tórax PA (\emph{tor}): original,
+resultado tras gaussiano + Otsu + apertura + clausura + gradiente
+morfológico SE disco $r=5$, e histogramas pre/post. El pipeline
+combinado realza las fronteras anatómicas pulmonares y multiplica
+la $\sigma$ por más de cuatro.}{fig:tor}
+
+\subsection{Reto~\#3: separar o reconectar objetos}
+
+Se atacó este reto sobre una imagen de citología de Papanicolaou,
+donde los núcleos celulares aparecen parcialmente agregados.
+
+\textbf{Citología.} Pipeline: filtro de mediana $k=3$ para atenuar
+variaciones puntuales sin difuminar bordes celulares, seguido de
+umbralización de Otsu invertida (los objetos de interés son
+oscuros sobre fondo claro) y apertura morfológica con SE disco para
+separar componentes adyacentes. Las cinco configuraciones de SE
+disco comparadas fueron radios $r=1$, $r=2$, $r=3$, $r=4$ y $r=5$.
+El radio $r=3$ elimina componentes pequeñas espurias sin deformar
+los núcleos relevantes. Una erosión iterativa de dos pasadas se
+evaluó como alternativa: separa más agresivamente, pero reduce el
+área aparente de los núcleos, lo que la descarta como pipeline
+final aunque se documenta como límite de comparación.
+
+\retofig{cit}{Citología de Papanicolaou (\emph{cit}): original,
+máscara binaria tras mediana $k=3$ + Otsu invertido + apertura
+SE disco $r=3$, e histogramas pre/post. El pipeline separa los
+núcleos del fondo claro produciendo una máscara apta para
+conteo.}{fig:cit}
+
+\subsection{Reto~\#4: realce de bordes y contornos}
+
+Se atacó este reto sobre una escena urbana de Sentinel-2 del centro
+de Madrid.
+
+\textbf{Centro urbano de Madrid.} Pipeline: filtro bilateral
+calibrado con $(d{=}6, \sigma_{\text{color}}{=}37,
+\sigma_{\text{esp}}{=}37)$ que preserva las transiciones sutiles
+entre calles ($\approx 120$~niveles) y techos ($\approx 150$~niveles)
+mientras atenúa la textura interna de los techos urbanos, seguido
+por Canny~\cite{Canny1986} como operador principal de detección de
+bordes. Las tres configuraciones de umbrales de Canny comparadas
+fueron pares de doble umbral $(30,90)$, $(42,127)$ y $(50,150)$. El
+par $(42,127)$ entrega el mejor balance: detecta calles principales
+y secundarias del tejido urbano sin saturar la imagen de bordes
+espurios provenientes de la textura cerámica de los techos. Como
+contraste cruzado al paradigma se incluyó el gradiente morfológico
+con SE disco $r=2$, que devuelve la magnitud continua del gradiente
+en lugar de la salida binaria de Canny; se discute la diferencia
+conceptual entre ambos enfoques en la sección~\ref{sec:discusion}.
+Métricas en la fila \emph{mad} de la Tabla~\ref{tab:consolidado}.
+El \emph{overlay} de los bordes detectados por Canny sobre la
+escena RGB (Figura~\ref{fig:mad}) evidencia la cobertura sobre la
+trama urbana real (avenidas principales, perímetros de manzanas)
+sin saturar el interior de los techos.
+
+\retofig{mad}{Centro de Madrid (\emph{mad}): original, mapa de
+bordes Canny (umbrales $42/127$) e histogramas pre/post. El
+detector cubre avenidas principales, calles secundarias y
+perímetros de manzanas del tejido urbano.}{fig:mad}
+
+\subsection{Reto~\#5: detección de estructuras lineales y alargadas}
+
+Este fue el reto más representado, con cinco imágenes de los tres
+dominios: dos industriales (rayones en acero, grietas en pavimento)
+y tres satelitales (red fluvial del Misisipi, río de Tuteja, red vial
+urbana).
+
+\textbf{Acero laminado: rayones.} Pipeline: filtro bilateral para
+atenuar ruido textural sin difuminar los bordes de los rayones,
+seguido por Black~Hat con SE línea direccional en cuatro
+orientaciones (los rayones son oscuros sobre fondo metálico claro).
+Las cuatro longitudes de SE línea comparadas fueron $L=7$, $L=11$,
+$L=15$ y $L=21$. La longitud $L=15$ es la que mejor captura los
+rayones predominantes de la imagen sin extender la respuesta a
+manchas no lineales. Métricas en fila \emph{ace}.
+
+\retofig{ace}{Rayones en acero (\emph{ace}): original, resultado
+tras bilateral + Black~Hat con SE línea $L=15$ multi-orientación,
+e histogramas pre/post.}{fig:ace}
+
+\textbf{Grietas en pavimento.} Pipeline: Black~Hat aplicado
+directamente sobre la imagen en escala de grises con SE línea
+direccional. Las tres longitudes comparadas fueron $L=9$, $L=15$
+y $L=21$. La longitud $L=21$ es la óptima: captura grietas de
+hasta veintiún píxeles de longitud agregada, descartando texturas
+más cortas de la superficie del pavimento. La unión por máximo
+sobre cuatro orientaciones ($0^\circ,45^\circ,90^\circ,135^\circ$)
+garantiza la cobertura de grietas en cualquier dirección. Como
+comparación cruzada al paradigma se documentó adicionalmente el
+detector Canny, cuya respuesta también se evaluó visualmente.
+Métricas en fila \emph{gri}.
+
+\retofig{gri}{Grietas en pavimento (\emph{gri}): original, resultado
+tras Black~Hat con SE línea $L=21$ multi-orientación, e
+histogramas pre/post.}{fig:gri}
+
+\textbf{Río Misisipi.} Pipeline: filtro de mediana $k=3$ seguido
+por apertura y clausura con SE disco como operaciones morfológicas
+compuestas. La elección de las operaciones compuestas se justifica
+porque el cauce a esta escala es ancho y la combinación
+apertura+clausura limpia ruido y reconecta meandros sin requerir
+operadores avanzados adicionales. Las tres configuraciones del
+radio del SE disco comparadas fueron $r=3$, $r=5$ y $r=8$. El
+radio $r=5$ proporciona el mejor balance entre preservación de la
+geometría del cauce y supresión de ruido textural. Como pipeline
+alternativo comparativo se evaluó adicionalmente Top~Hat con SE
+elíptico $r=5$ seguido de Otsu, documentado como variante de
+discusión. Métricas en fila \emph{mis}.
+
+\retofig{mis}{Río Misisipi (\emph{mis}): original, resultado tras
+mediana + apertura + clausura con SE disco $r=5$, e histogramas
+pre/post.}{fig:mis}
+
+\textbf{Río montañoso asiático (Tuteja).} Este caso requirió la
+estrategia más elaborada del trabajo por la presencia de tres
+componentes radiométricos solapados (selva oscura, agua intermedia,
+zona urbana clara). Pipeline final: \emph{(i)}~filtro cromático HSV
+calibrado por \emph{sampling} guiado, donde una apertura por
+reconstrucción inicial sobre la luminancia identifica una zona
+candidata cuyos percentiles $p5$--$p95$ de matiz, saturación y valor
+definen el rango cromático característico del agua
+($H\in[30,59]$, $S\in[15,57]$, $V\in[114,166]$); \emph{(ii)}~mediana
+$k=5$ sobre la imagen pre-filtrada por color; \emph{(iii)}~apertura
+por reconstrucción geodésica $\gamma_R(I,B)$ con SE disco $r=5$
+como operación avanzada principal~\cite{Vincent1993}, que preserva
+la forma original de las componentes claras conectadas mayores que
+el SE; \emph{(iv)}~umbralización adaptativa $\mu_\text{zona} + k\cdot
+\sigma_\text{zona}$ con $k=-0{,}25$ sobre la zona del filtro HSV
+(permisivo a propósito para preservar bifurcaciones); \emph{(v)}~
+apertura con disco $r=1$ y clausura con disco $r=7$ para limpieza
+fina y reconexión de fragmentos. Las cuatro configuraciones del SE
+principal comparadas fueron disco $r=3$, $r=5$, $r=7$ y $r=10$,
+junto con un estudio adicional de sensibilidad al parámetro $k$ del
+umbral. El SE disco $r=5$ resulta óptimo: encaja
+dentro del cauce ($\approx 30$~px) pero no en las estructuras
+secundarias, permitiendo así que la reconstrucción restaure el río
+completo descartando textura y pequeños claros. Métricas en fila
+\emph{rio}: $\sigma$ post asciende a $76{,}2$ y $H$ post desciende a
+$0{,}47$~bits, evidenciando una máscara casi-binaria de alto
+contraste río/fondo.
+
+\retofig{rio}{Río montañoso asiático (\emph{rio}, Tuteja~2024):
+original, máscara binaria tras filtro HSV + apertura por
+reconstrucción SE disco $r=5$ + umbral permisivo $k=-0{,}25$ +
+apertura $r=1$ + clausura $r=7$, e histogramas pre/post.}{fig:rio}
+
+\textbf{Red vial urbana.} Pipeline: filtro gaussiano leve seguido
+por Top~Hat blanco con SE línea direccional en cuatro orientaciones
+y umbralización de Otsu. Se compararon como alternativa Sobel
+direccional + magnitud y se documentaron las diferencias
+conceptuales: Sobel responde a transiciones de gradiente, Top~Hat
+lineal responde a estructuras claras lineales más cortas que el
+SE. Las cuatro longitudes comparadas fueron $L=10$, $L=20$,
+$L=30$ y $L=40$. $L=20$ es la longitud adecuada para capturar la
+red vial visible en la escena sin integrar texturas más cortas.
+
+\retofig{vial}{Red vial urbana (\emph{vial}): original, \emph{overlay}
+verde de la máscara obtenida por gaussiano + Top~Hat blanco con SE
+línea $L=20$ en cuatro orientaciones sobre la imagen RGB, e
+histogramas pre/post.}{fig:vial}
+
+\subsection{Síntesis de variantes barridas}
+
+La Tabla~\ref{tab:variantes-barridas} consolida las configuraciones
+exploradas durante la calibración de cada pipeline. Para cada
+imagen se barrieron al menos tres valores del parámetro principal
+del operador avanzado, registrando el resultado visual y métrico
+de cada variante; la configuración finalmente elegida se marca con
+$\star$ y corresponde a la fila reportada en la
+Tabla~\ref{tab:consolidado}.
+
+\begin{table}[H]
+\caption{Variantes principales barridas durante la calibración de
+cada pipeline. La configuración elegida está marcada con $\star$;
+las restantes se descartaron por degradación visual o por
+pérdida de cobertura geométrica del objetivo.
+\textbf{TH}: Top~Hat blanco. \textbf{BH}: Black~Hat. \emph{apert+claus}:
+apertura seguida de clausura.}
+\label{tab:variantes-barridas}
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{ID} & \textbf{Parámetro} & \textbf{Valores barridos} \\
+\midrule
+mam   & radio SE disco (TH)     & $r{\in}\{2,\,\star 3,\,6\}$ \\
+ang   & longitud SE línea (TH)  & $L{\in}\{7,\,\star 11,\,15\}$ \\
+tor   & radio SE disco (grad.)  & $r{\in}\{2,\,\star 5,\,8,\,12\}$ \\
+cit   & radio SE disco apert.   & $r{\in}\{1,\,2,\,\star 3,\,4,\,5\}$ \\
+ace   & longitud SE línea (BH)  & $L{\in}\{7,\,11,\,\star 15,\,21\}$ \\
+gri   & longitud SE línea (BH)  & $L{\in}\{9,\,15,\,\star 21\}$ \\
+mis   & radio apert+claus disco & $r{\in}\{3,\,\star 5,\,8\}$ \\
+rio   & radio SE disco          & $r{\in}\{3,\,\star 5,\,7,\,10\}$ \\
+rio   & $k$ del umbral          & $k{\in}\{0{,}5;\,0{,}25;\,0;\,\star\!-0{,}25\}$ \\
+vial  & longitud SE línea (TH)  & $L{\in}\{10,\,\star 20,\,30,\,40\}$ \\
+mad   & umbrales Canny          & $(30,90);\,\star(42,127);\,(50,150)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+% ============================================================
+\section{Discusión}
+\label{sec:discusion}
+
+Los resultados confirman empíricamente que la elección de los
+operadores no responde al dominio disciplinar de la imagen sino a
+sus propiedades radiométricas y geométricas locales. El caso más
+ilustrativo es la comparación de las cuatro imágenes satelitales: la
+imagen urbana de Madrid (histograma casi gaussiano y estrecho,
+estructura objetivo definida por transiciones sutiles de gradiente)
+requiere el paradigma espacial con Canny y suavizado bilateral; en
+cambio, la escena fluvial montañosa de Tuteja (histograma disperso
+y multimodal, estructura objetivo definida por región conectada
+ancha) requiere el paradigma morfológico con apertura por
+reconstrucción y discriminador cromático HSV previo. Aplicar Canny
+sobre la escena fluvial entregaría una imagen de ruido lineal por la
+textura selvática; aplicar apertura por reconstrucción sobre el
+centro de Madrid entregaría una máscara casi completa porque toda
+la trama urbana es ``claro conectado'' sin región objetivo
+separable.
+
+La misma observación se extiende a las imágenes médicas e
+industriales. La mamografía y la angiografía retinal comparten el
+reto~\#1 (detalles finos en fondo complejo) pero requieren
+operadores complementarios: Top~Hat blanco con SE disco para
+microcalcificaciones (estructuras puntuales aproximadamente
+isótropas) y Top~Hat blanco con SE línea multi-direccional para
+vasos retinianos (estructuras lineales en cualquier orientación).
+Análogamente, las dos imágenes industriales (rayones en acero y
+grietas en pavimento) comparten el reto~\#5 pero requieren
+longitudes distintas del SE línea ($L=15$ frente a $L=21$) acorde
+a la escala física típica de los defectos en cada caso.
+
+Una tercera lectura cruzada surge de comparar las cuatro imágenes
+del reto~\#5 que usan operadores morfológicos: rayones en acero
+(Black~Hat lineal), grietas en pavimento (Black~Hat lineal),
+Misisipi (apertura y clausura compuestas) y río montañoso de Tuteja (apertura
+por reconstrucción). Los tres primeros casos comparten una
+caracterización común: estructura objetivo con menor luminancia
+que el fondo o con luminancia similar pero con forma claramente
+delimitada. El cuarto caso (Tuteja) introduce una complicación
+adicional: el cauce tiene luminancia comparable a la zona urbana
+y los claros forestales, lo que obliga a un pre-procesamiento
+cromático para discriminar la clase objetivo. Esto evidencia que
+incluso dentro de un mismo reto y una misma familia
+disciplinar (satelital fluvial), el operador y el preprocesado
+correctos dependen de la combinación concreta de luminancia,
+textura y vecinos radiométricos de la escena. El paradigma
+``mismo reto = misma técnica'' no se sostiene empíricamente.
+
+Las limitaciones detectadas merecen también una discusión
+crítica. En las dos imágenes con discriminador cromático (Tuteja y
+mamografía), la presencia de estructuras competitivas con perfil
+cromático similar al objetivo genera falsos positivos: en Tuteja, la
+ciudad asentada sobre el cauce comparte el perfil
+verde-claro-desaturado del agua y aparece en la máscara final, como
+queda visible en el resultado de la Figura~\ref{fig:rio}. En las
+imágenes con Top~Hat direccional sobre fondos texturados (red vial,
+grietas en pavimento), la textura natural del fondo también es
+lineal a la escala del SE y aporta falsos positivos. En la radiografía de
+tórax, los bordes anatómicos no pulmonares (costillas, mediastino)
+también responden al gradiente morfológico y exigen una
+post-segmentación adicional no incluida en este trabajo.
+
+Otra limitación transversal del trabajo es la \emph{ausencia de
+validación cuantitativa frente a un \emph{ground truth}}. Las
+métricas reportadas ($\mu$, $\sigma$, $H$) son globales del
+histograma y no informan directamente sobre precisión o recall del
+detector frente a una segmentación manual de referencia. Una etapa
+posterior natural del trabajo sería contrastar las máscaras
+obtenidas contra etiquetas de organismos oficiales (hidrografía
+nacional para los ríos, catastro para la trama urbana, etiquetado
+manual de patólogos para las imágenes médicas) y reportar precisión,
+recall y F1 por reto. Esto también permitiría sustituir el filtro
+HSV \emph{ad hoc} de la escena Tuteja por índices estándar de
+teledetección como NDWI o MNDWI~\cite{Vanderwalt2014}.
+
+\subsection{Sobre la sensibilidad a los parámetros}
+
+Las decisiones de calibración tomadas para cada pipeline son
+sensibles al valor numérico elegido en algunos pasos clave. En el
+caso del río de Tuteja, por ejemplo, el parámetro $k$ del umbral
+adaptativo $\mu_\text{zona}+k\sigma_\text{zona}$ resulta
+hipersensible porque el filtro HSV ya recortó los \emph{outliers}
+de la distribución y la $\sigma_\text{zona}$ resultante es pequeña
+($\approx 10{,}5$); pasar de $k{=}1{,}0$ a $k{=}-0{,}25$ solo
+cambia algo más de diez unidades el umbral en términos absolutos,
+pero altera dramáticamente la cobertura del cauce (de
+$\approx 3\%$ a $\approx 10\%$ de píxeles de la imagen). La
+calibración requirió un estudio explícito de sensibilidad con
+cuatro valores comparados visualmente. Decisiones análogas se
+documentaron para la longitud del SE línea en grietas en
+pavimento (donde longitudes pequeñas $L\le 11$ pierden grietas
+largas y longitudes grandes $L\ge 27$ integran textura granular),
+para los umbrales de Canny en la escena urbana (donde el par
+$(42,127)$ resulta del barrido $(30,90), (42,127), (50,150)$) y
+para el radio del SE disco en la apertura por reconstrucción
+(donde $r=3$ deja pasar manchas pequeñas, $r=10$ pierde meandros
+estrechos, $r=5$ es el óptimo).
+
+\subsection{Sobre la elección del tamaño del elemento estructurante}
+
+El tamaño del SE es probablemente el parámetro más crítico de todos
+los pipelines morfológicos del trabajo, más incluso que la elección
+del operador. Para una misma operación Top~Hat blanco aplicada
+sobre dos imágenes, un SE mayor al ancho de la estructura objetivo
+la conservará intacta (la apertura no la elimina y el residuo es
+nulo), mientras que un SE menor a esa estructura la realzará
+(porque la apertura sí la elimina y el residuo aparece como
+diferencia). Esto explica que en la mamografía un SE disco $r=3$
+($\approx 7$~px de diámetro) sea adecuado para microcalcificaciones
+de pocos píxeles, mientras que en la angiografía retinal el SE
+línea $L=11$ ($\approx 11$~px de longitud) sea adecuado para vasos
+de calibre medio. Una regla práctica derivada del trabajo es que
+\emph{el tamaño del SE debe ser ligeramente mayor al diámetro o
+longitud típica de la estructura objetivo}: si es demasiado grande,
+captura también el fondo; si es demasiado pequeño, pierde detalle.
+
+\subsection{Sobre la decisión entre Sobel/Canny y Top~Hat lineal
+en estructuras lineales claras}
+
+En el caso de la red vial se evaluaron las dos alternativas
+canónicas para detección de estructuras lineales claras: filtros
+de gradiente (Sobel y, por extensión, Canny) y Top~Hat blanco con
+SE línea direccional. La comparación visual y métrica favorece al
+Top~Hat lineal para esta clase de imágenes: Sobel responde a
+\emph{cualquier} transición de intensidad (incluyendo bordes
+internos de manzanas, sombras de árboles, transiciones de
+iluminación) mientras que el Top~Hat lineal responde sólo a
+estructuras claras lineales menores que el SE. Eso descarta
+naturalmente la mayoría de los falsos positivos no lineales. La
+diferencia metodológica es importante: Sobel/Canny pertenecen al
+paradigma espacial (detectan dónde cambia la intensidad), Top~Hat
+lineal pertenece al paradigma morfológico (detectan qué encaja
+geométricamente). Para estructuras lineales claras, la pregunta
+geométrica es más específica que la pregunta de gradiente, y por
+eso da mejor resultado.
+
+\subsection{Operaciones avanzadas no incluidas en el temario}
+
+La apertura por reconstrucción geodésica usada en el caso del río
+de Tuteja~\cite{Vincent1993} no es parte de los operadores
+morfológicos clásicos habitualmente cubiertos en la literatura
+introductoria, pero se incorporó como operador avanzado adicional
+por su pertinencia técnica al reto. El operador clásico Top~Hat por
+reconstrucción difiere de la apertura por reconstrucción
+\emph{usada como salida directa}: el Top~Hat extrae el residuo
+$I-\gamma_R(I,B)$ (lo que la apertura quita), apropiado para
+estructuras menores al SE; la apertura como salida directa devuelve
+$\gamma_R(I,B)$ (lo que la apertura conserva), apropiado para
+estructuras mayores al SE y conectadas. Para un cauce ancho como
+el de Tuteja la segunda formulación es la correcta. Esta distinción
+se documentó como decisión técnica relevante porque ilustra cómo el
+operador adecuado depende del tamaño relativo entre la estructura
+objetivo y el SE practicable, no de la categoría general del problema.
+
+\subsection{Aplicaciones potenciales}
+
+Los pipelines desarrollados representan esqueletos reutilizables
+para aplicaciones reales en cada uno de los dominios cubiertos. En
+el dominio satelital, el pipeline aplicado a la escena fluvial es
+directamente aplicable a tareas operativas como el análisis
+temporal de la variación del flujo fluvial: aplicado sobre una serie
+de imágenes multitemporales del mismo cauce permite cuantificar la
+variación estacional del ancho del río, detectar crecidas o
+estiajes y producir series temporales del área del espejo de agua,
+con aplicaciones directas en hidrología operacional y gestión de
+cuencas. El mismo pipeline aplicado en dos fechas distintas
+revelaría cambios morfológicos del cauce relevantes para estudios
+de erosión y sedimentación. El pipeline aplicado a la escena urbana
+(bilateral + Canny) es la entrada natural a algoritmos de
+extracción de grafos viales útiles para evaluar accesibilidad
+urbana, planificación de transporte, monitoreo de tráfico y
+caracterización morfológica del tejido urbano (densidad y
+orientación de bordes permiten distinguir centro histórico, tejido
+residencial periférico y zonas industriales).
+
+En el dominio médico, el pipeline de Top~Hat blanco multi-direccional
+sobre angiografía retinal es la base de sistemas automatizados de
+medición de calibre vascular y detección de neovascularización en
+patologías como retinopatía diabética. El pipeline de Top~Hat blanco
+disco sobre mamografía es un componente típico de los sistemas de
+detección asistida por computadora (CAD) de microcalcificaciones. El
+pipeline de mediana + Otsu invertido + apertura sobre citología es
+aplicable a sistemas automatizados de conteo celular y de detección
+de agregados nucleares.
+
+En el dominio industrial, el pipeline de Black~Hat lineal
+multi-direccional sobre acero o pavimento es la base de sistemas
+automatizados de inspección de superficies para detección de
+defectos (rayones, grietas, microfracturas) en líneas de producción
+y mantenimiento de infraestructura vial.
+
+% ============================================================
+\section{Conclusiones}
+
+Este trabajo aborda la aplicación de filtros espaciales y operaciones
+morfológicas sobre diez imágenes reales de tres dominios distintos.
+Los pipelines diseñados, comparados sobre al menos tres
+configuraciones cada uno y seleccionados con base en métricas
+cuantitativas y validación visual, permiten extraer tres conclusiones
+metodológicas principales.
+
+Primero, los operadores Top~Hat (blanco y negro) y la apertura por
+reconstrucción son herramientas particularmente efectivas cuando la
+estructura objetivo se define geométrica y radiométricamente
+respecto al fondo local: el Top~Hat aísla estructuras menores al
+SE; la apertura por reconstrucción preserva con su forma original
+las estructuras conectadas mayores al SE. La elección entre uno y
+otro depende del tamaño relativo entre la estructura objetivo y el
+SE practicable.
+
+Segundo, los filtros espaciales clásicos (mediana, gaussiano,
+bilateral, CLAHE) y los detectores de bordes basados en gradiente
+(Sobel, Canny) siguen siendo la primera opción cuando el problema es
+realzar transiciones sutiles o segmentar fronteras estadísticas en
+imágenes con histogramas estrechos y geometrías de
+gradiente. El operador Canny es particularmente efectivo cuando
+existe un pre-procesamiento que preserva esas transiciones sin
+amplificar ruido textural (filtro bilateral en el caso urbano).
+
+Tercero, el dominio disciplinar de la imagen (médico, industrial,
+satelital) no determina el paradigma adecuado. La distribución del
+histograma y la geometría local de la estructura objetivo son los
+predictores reales. Esto debería desplazar el enfoque didáctico
+habitual ``qué filtro aplicar a este dominio'' hacia ``qué filtro
+aplicar a esta distribución y a esta geometría''.
+
+Como artefactos típicos a alertar: pérdida de bifurcaciones finas
+cuando el SE es demasiado grande; falsos positivos por textura
+lineal cuando se aplica Top~Hat sobre fondos texturados; falsos
+positivos cromáticos cuando estructuras secundarias comparten el
+perfil del objetivo; bordes anatómicos espurios cuando se aplica
+gradiente morfológico sin máscara de segmentación previa.
+
+Como líneas futuras de mejora se proponen cinco direcciones
+complementarias.
+
+\emph{(i)~Validación cuantitativa frente a \emph{ground truth}.}
+Las métricas reportadas en este trabajo son estadísticas globales
+del histograma ($\mu$, $\sigma$, $H$) y porcentaje de píxeles
+clasificados como objetivo. Estas métricas son útiles para
+comparar configuraciones entre sí pero no informan
+sobre precisión absoluta de la detección. La extensión natural
+consiste en construir o conseguir máscaras manuales de referencia
+para cada imagen y reportar precisión, recall, F1 e IoU. Para las
+imágenes médicas la referencia ideal sería etiquetado por
+especialistas; para las imágenes satelitales fluviales y urbanas,
+hidrografía y catastro oficiales; para las imágenes industriales
+de defectos, etiquetas ya disponibles en los \emph{datasets}
+originales (CrackForest, NEU).
+
+\emph{(ii)~Generalización del discriminador cromático.} El filtro
+HSV calibrado por \emph{sampling} guiado funciona bien sobre la
+imagen específica pero su rango se ajusta a una escena
+particular. Una versión más robusta sustituiría el sampling por
+índices espectrales estándar de teledetección como NDWI
+(\emph{Normalized Difference Water Index}) o MNDWI
+(\emph{Modified NDWI}) que aprovechan diferencias entre las bandas
+verde e infrarrojo cercano. Esto requiere imágenes con bandas
+espectrales NIR, lo que limita la fuente al programa Sentinel-2 u
+otros sensores multiespectrales pero generaliza el pipeline a
+cualquier cauce fluvial sin necesidad de calibración manual.
+
+\emph{(iii)~Análisis multitemporal.} En los casos satelitales,
+aplicar el mismo pipeline calibrado a una serie de imágenes
+multitemporales del mismo lugar permite cuantificar la evolución
+de la estructura objetivo. Para el caso del río de Tuteja: serie
+temporal del área del espejo de agua para detección de crecidas y
+estiajes. Para el caso de Madrid: serie temporal del mapa de
+bordes para detección de cambio urbano (nuevas construcciones,
+demoliciones, cambios de uso del suelo). En ambos casos hay que
+incorporar compensación de iluminación y normalización
+radiométrica entre fechas, lo que añade complejidad pero abre
+aplicaciones operativas concretas.
+
+\emph{(iv)~Calibración automática del SE.} Un paso natural para
+escalar el método a colecciones grandes de imágenes es la
+calibración automática del tamaño del SE. Una opción es realizar
+el barrido sobre un conjunto de validación y elegir el SE que
+maximice una métrica objetiva (F1 frente a \emph{ground truth}, o
+similar). Otra opción es estimar la escala típica de la estructura
+objetivo a partir de transformadas espectrales (frecuencia
+dominante de la imagen tras filtrado en el dominio de Fourier) y
+seleccionar el SE proporcional a esa escala.
+
+\emph{(v)~Combinación con métodos basados en aprendizaje
+profundo.} Los pipelines clásicos desarrollados aquí son
+interpretables, reproducibles y no requieren entrenamiento, lo
+que los hace atractivos para casos donde no hay datos etiquetados
+suficientes. Sin embargo, sus resultados pueden funcionar como
+\emph{entrada} a etapas posteriores basadas en redes neuronales:
+las máscaras morfológicas del río pueden alimentar redes U-Net
+para refinamiento; los bordes Canny pueden ser entrada a redes
+convolucionales para extracción de grafos viales. Esta
+combinación clásica + aprendizaje suele superar a cada paradigma
+por separado, especialmente cuando los datos etiquetados son
+limitados.
+
+% ============================================================
+\section*{Declaración sobre el uso de inteligencia artificial}
+
+El equipo declara con transparencia el uso de la herramienta
+\textbf{Claude}~\cite{Anthropic2026} (Anthropic, versión Opus~4.7,
+ejecutada localmente vía Claude Code en línea de comandos) como
+apoyo en distintas fases del trabajo. La interacción cumplió tres
+roles diferenciados:
+
+\textbf{(a)~Apoyo conceptual al entendimiento de las técnicas.} La
+herramienta funcionó como interlocutor para clarificar el
+comportamiento esperado de cada operador morfológico y espacial:
+diferencias entre Top~Hat estándar y Top~Hat por reconstrucción,
+sensibilidad de los umbrales adaptativos a la dispersión de la
+zona de cálculo, comportamiento del filtro bilateral frente al
+gaussiano. Estas explicaciones permitieron tomar decisiones
+fundamentadas en lugar de probar parámetros a ciegas. Cuando la
+herramienta propuso un enfoque (por ejemplo, un Top~Hat línea
+direccional adicional sobre el río), se contrastó visualmente con
+el resultado real y se descartó si no aportaba.
+
+\textbf{(b)~Organización del trabajo en equipo.} La herramienta
+contribuyó a la fase de planificación grupal: muestreo de bancos
+de imágenes disponibles para identificar candidatas adecuadas a cada
+reto del estudio; distribución de las diez imágenes entre los
+cinco miembros del equipo balanceando dominios y operaciones
+avanzadas a cubrir, de modo que el trabajo del grupo cubriera el
+temario completo sin duplicaciones; y definición del reto principal
+y pipeline candidato para cada imagen.
+
+\textbf{(c)~Apoyo personalizado al pipeline propio.} En la fase de
+implementación, la herramienta acompañó el desarrollo con un ciclo
+iterativo de propuesta, evaluación visual y ajuste. Las decisiones
+de descartar configuraciones intermedias se tomaron sobre evidencia
+experimental, no por aceptación pasiva de la propuesta.
+
+Cada propuesta técnica de la herramienta se sometió a dos filtros
+antes de incorporarse al trabajo: verificación bibliográfica (las
+referencias citadas se contrastaron en su fuente original) y
+verificación visual sobre la imagen real (no se aceptó parámetro
+numérico sin evidencia). El contenido final, las decisiones
+metodológicas y la redacción de esta memoria son responsabilidad y
+aporte crítico de los autores.
+
+% ============================================================
+% Sin \balance: las referencias se rellenan secuencialmente columna
+% por columna; las últimas (15-18) caben en la primera columna y la
+% segunda queda vacía, en lugar de forzar balanceo artificial.
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

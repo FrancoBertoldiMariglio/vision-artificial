@@ -245,6 +245,59 @@ def top_hat_negro(img: np.ndarray, se: np.ndarray) -> np.ndarray:
     return cv2.morphologyEx(img, cv2.MORPH_BLACKHAT, se)
 
 
+def reconstruccion_por_dilatacion(marker: np.ndarray, mask: np.ndarray,
+                                   max_iter: int = 256) -> np.ndarray:
+    """Reconstrucción morfológica por dilatación geodésica (Vincent 1993).
+    Itera dilation(marker) ∧ mask hasta saturación. Preserva sólo componentes
+    de `mask` que están conectadas a algún píxel activo de `marker`."""
+    assert marker.shape == mask.shape, "marker y mask deben tener la misma forma"
+    se = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
+    actual = np.minimum(marker, mask)
+    for _ in range(max_iter):
+        dilatado = cv2.dilate(actual, se)
+        nuevo = np.minimum(dilatado, mask)
+        if np.array_equal(nuevo, actual):
+            break
+        actual = nuevo
+    return actual
+
+
+def apertura_por_reconstruccion(img: np.ndarray, se: np.ndarray) -> np.ndarray:
+    """Apertura por reconstrucción: erosionar I con SE para obtener marker,
+    luego reconstrucción por dilatación con I como mask. Preserva la FORMA
+    ORIGINAL de las componentes claras que sobreviven a la erosión
+    (a diferencia de la apertura estándar, que las erosiona)."""
+    marker = cv2.erode(img, se)
+    return reconstruccion_por_dilatacion(marker, img)
+
+
+def clausura_por_reconstruccion(img: np.ndarray, se: np.ndarray) -> np.ndarray:
+    """Clausura por reconstrucción (dual). Preserva la forma original de las
+    componentes OSCURAS que sobreviven a la dilatación del complemento."""
+    inv = cv2.bitwise_not(img)
+    inv_abr = apertura_por_reconstruccion(inv, se)
+    return cv2.bitwise_not(inv_abr)
+
+
+def top_hat_negro_reconstruccion(img: np.ndarray, se: np.ndarray) -> np.ndarray:
+    """Black Top Hat por reconstrucción = clausura_por_reconstrucción(I) − I.
+    Resalta valles oscuros CONECTADOS, descartando textura aislada. Más
+    selectivo que el Black Hat estándar para detectar estructuras alargadas
+    como redes fluviales sobre fondos texturados."""
+    cbr = clausura_por_reconstruccion(img, se)
+    return cv2.subtract(cbr, img)
+
+
+def top_hat_blanco_reconstruccion(img: np.ndarray, se: np.ndarray) -> np.ndarray:
+    """White Top Hat por reconstrucción = I − apertura_por_reconstrucción(I).
+    Resalta picos CLAROS CONECTADOS, descartando textura aislada. Dual del
+    Black TopHat por reconstrucción para escenas donde la estructura
+    objetivo es más clara que el fondo (ríos visibles como agua clara
+    sobre selva oscura, vasos en angiografía fluorescente, etc.)."""
+    abr = apertura_por_reconstruccion(img, se)
+    return cv2.subtract(img, abr)
+
+
 def top_hat_multi_direccion(img: np.ndarray, longitud: int,
                             angulos_deg: Iterable[float] = (0, 45, 90, 135),
                             tipo: str = "blanco") -> np.ndarray:

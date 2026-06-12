@@ -1,0 +1,8 @@
+autor,imagen,dominio,reto,variante,es_ganadora,μ,σ,H,mediana,p01,p99,rango,Δμ,Δσ,ΔH,Δrango
+Tatiana,img_01,industrial,#5 destacar estructuras lineales y alargadas,Black Hat L=7,False,0.8267,4.6193,1.4544,0.0,0.0,7.0,7.0,-123.1858,-19.8701,-4.8501,-153.0
+Tatiana,img_01,industrial,#5 destacar estructuras lineales y alargadas,Black Hat L=11,False,1.579,6.1924,2.1426,0.0,0.0,20.01,20.01,-122.4335,-18.2969,-4.162,-139.99
+Tatiana,img_01,industrial,#5 destacar estructuras lineales y alargadas,Black Hat L=15,True,2.9538,9.3632,2.7913,1.0,0.0,63.0,63.0,-121.0587,-15.1262,-3.5132,-97.0
+Tatiana,img_01,industrial,#5 destacar estructuras lineales y alargadas,Black Hat L=21,False,4.2889,10.9169,3.3657,2.0,0.0,75.0,75.0,-119.7236,-13.5725,-2.9388,-85.0
+Tatiana,img_02,medico,#1 mejorar visibilidad de detalles finos en fondo complejo,Top Hat blanco L=7,False,7.2891,9.9542,4.3303,4.0,0.0,46.0,46.0,-29.9613,-17.2916,-1.75,-99.0
+Tatiana,img_02,medico,#1 mejorar visibilidad de detalles finos en fondo complejo,Top Hat blanco L=11,True,8.8555,11.6355,4.6036,5.0,0.0,53.0,53.0,-28.3949,-15.6103,-1.4767,-92.0
+Tatiana,img_02,medico,#1 mejorar visibilidad de detalles finos en fondo complejo,Top Hat blanco L=15,False,10.4975,13.719,4.8318,6.0,0.0,68.0,68.0,-26.7529,-13.5268,-1.2485,-77.0

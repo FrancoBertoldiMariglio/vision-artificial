@@ -1,0 +1,5 @@
+imagen,media_pre,media_post,delta_media,desv_estandar_pre,desv_estandar_post,delta_desv_estandar,entropia_pre,entropia_post,delta_entropia,tecnica
+01_minima_entropia,4.8000,115.5500,110.7500,19.4200,86.7800,67.3600,2.7500,2.6200,-0.1300,eq_global
+02_baja_entropia,7.1900,114.7000,107.5100,22.8600,78.8900,56.0300,3.7600,3.6300,-0.1300,eq_global
+03_intermedia,14.8300,125.3000,110.4800,26.4000,72.4700,46.0700,5.0700,4.8700,-0.2000,eq_global
+04_alto_contraste,21.0200,128.9700,107.9500,38.7900,70.5600,31.7600,5.3500,5.0700,-0.2800,eq_global

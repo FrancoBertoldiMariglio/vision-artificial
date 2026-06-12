@@ -1,0 +1,5 @@
+metodo,pixeles_detectados_%,componentes_totales,componentes_area_>=20,area_media_componentes_validas,area_mediana_componentes_validas,area_maxima,excentricidad_media,umbral_otsu
+Sobel + Otsu,28.200766596357536,1359,414,108.02657004830918,44.0,7515.0,0.7541737013725933,66
+Sobel + Otsu + limpieza área≥20,25.3583497765984,414,414,108.02657004830918,44.0,7515.0,0.7541737013725933,66
+Top Hat L=20 + Otsu,18.858156993490734,2563,443,49.99548532731377,37.0,582.0,0.8002629256755547,98
+Top Hat L=20 + Otsu + limpieza área≥20,12.558118436869204,443,443,49.99548532731377,37.0,582.0,0.8002629256755547,98

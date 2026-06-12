@@ -1,0 +1,5 @@
+imagen,tecnica_ganadora,media_pre,media_post,delta_media,desv_estandar_pre,desv_estandar_post,delta_desv_estandar,entropia_pre,entropia_post,delta_entropia
+01_minima_entropia,Logarítmica c=c₀,4.8000,37.1200,32.3100,19.4200,44.2200,24.7900,2.7500,2.7200,-0.0300
+02_baja_entropia,Logarítmica c=c₀,7.1900,57.3000,50.1000,22.8600,49.0200,26.1600,3.7600,3.7400,-0.0300
+03_intermedia,"CLAHE clip=6,0 tile=8×8",14.8300,54.8800,40.0500,26.4000,51.3000,24.9100,5.0700,6.7400,1.6800
+04_alto_contraste,"Gamma γ=0,5",21.0200,53.9600,32.9400,38.7900,48.8300,10.0400,5.3500,5.3100,-0.0400

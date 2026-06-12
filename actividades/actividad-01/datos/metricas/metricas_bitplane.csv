@@ -1,0 +1,13 @@
+imagen,variante,media,delta_media,desv_estandar,delta_desv_estandar,entropia,delta_entropia
+01_minima_entropia,bits 4-7 (macro),3.1270,-1.6770,18.3330,-1.0920,0.4650,-2.2830
+01_minima_entropia,bits 6-7 (top-2),1.9140,-2.8900,14.9420,-4.4830,0.1630,-2.5850
+01_minima_entropia,bits 0-3 (detalle),1.6770,-3.1270,2.7590,-16.6660,2.3540,-0.3930
+02_baja_entropia,bits 4-7 (macro),4.2510,-2.9410,21.6710,-1.1850,0.6720,-3.0890
+02_baja_entropia,bits 6-7 (top-2),2.1790,-5.0130,17.4780,-5.3780,0.1640,-3.5980
+02_baja_entropia,bits 0-3 (detalle),2.9410,-4.2510,3.1780,-19.6790,3.1760,-0.5860
+03_intermedia,bits 4-7 (macro),9.7860,-5.0420,25.3950,-1.0020,1.4090,-3.6570
+03_intermedia,bits 6-7 (top-2),4.0760,-10.7510,20.3270,-6.0700,0.3250,-4.7410
+03_intermedia,bits 0-3 (detalle),5.0420,-9.7860,4.5500,-21.8470,3.7020,-1.3640
+04_alto_contraste,bits 4-7 (macro),16.1280,-4.8960,37.6090,-1.1830,1.7410,-3.6100
+04_alto_contraste,bits 6-7 (top-2),9.1360,-11.8870,31.8070,-6.9850,0.5710,-4.7800
+04_alto_contraste,bits 0-3 (detalle),4.8960,-16.1280,4.2520,-34.5400,3.6920,-1.6590

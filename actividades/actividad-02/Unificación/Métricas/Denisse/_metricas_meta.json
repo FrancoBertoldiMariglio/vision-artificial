@@ -1,0 +1,28 @@
+{
+  "metricas_pipeline_denisse.csv": {
+    "experimento": "pipeline_denisse",
+    "descripcion": "Métricas pre/post y deltas de las variantes de img_C-06 y img_C-01 procesadas por Denisse",
+    "notebook_origen": "0X_pipeline_denisse.ipynb",
+    "dataset": "Selección Act 2 — img_C-06 + img_C-01",
+    "filas": 7,
+    "columnas": {
+      "autor": "(sin descripcion)",
+      "imagen": "nombre de la imagen procesada del dataset",
+      "dominio": "(sin descripcion)",
+      "reto": "(sin descripcion)",
+      "variante": "configuracion de parametros aplicada",
+      "es_ganadora": "(sin descripcion)",
+      "media": "luminancia promedio (rango 0-255) post-tecnica",
+      "desv_estandar": "desviacion estandar (sigma) post-tecnica - aproxima contraste",
+      "entropia": "entropia de Shannon en bits (max 8 para uint8) post-tecnica",
+      "mediana": "(sin descripcion)",
+      "p01": "(sin descripcion)",
+      "p99": "(sin descripcion)",
+      "rango": "(sin descripcion)",
+      "delta_media": "cambio absoluto en luminancia promedio (post - pre)",
+      "delta_desv_estandar": "cambio absoluto en desviacion estandar (post - pre)",
+      "delta_entropia": "cambio en entropia (positivo = mas informacion en la salida)",
+      "Δrango": "(sin descripcion)"
+    }
+  }
+}

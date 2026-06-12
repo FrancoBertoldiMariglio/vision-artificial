@@ -1,0 +1,8 @@
+autor,imagen,dominio,reto,variante,es_ganadora,media,desv_estandar,entropia,mediana,p01,p99,rango,delta_media,delta_desv_estandar,delta_entropia,Δrango
+Denisse,img_C-06,industrial,#5 estructuras lineales (grietas),Black Hat línea L=9,False,3.7219,4.9217,3.4830,2.0000,0.0000,26.0000,26.0000,-125.6079,-9.6117,-2.3580,-50.0000
+Denisse,img_C-06,industrial,#5 estructuras lineales (grietas),Black Hat línea L=15,False,5.1263,6.0031,3.8900,4.0000,0.0000,32.0000,32.0000,-124.2035,-8.5303,-1.9510,-44.0000
+Denisse,img_C-06,industrial,#5 estructuras lineales (grietas),Black Hat línea L=21,True,6.0261,6.5103,4.0892,4.0000,0.0000,34.0000,34.0000,-123.3037,-8.0231,-1.7517,-42.0000
+Denisse,img_C-06,industrial,#5 estructuras lineales (grietas),Canny (50/150),False,3.0132,27.5551,0.0926,0.0000,0.0000,255.0000,255.0000,-126.3166,13.0217,-5.7483,179.0000
+Denisse,img_C-01,médico,#1 detalles finos en fondo complejo,Top Hat blanco disco r=2,False,2.0701,5.0197,2.4495,0.0000,0.0000,21.0000,21.0000,-62.2946,-35.6019,-3.8563,-160.0000
+Denisse,img_C-01,médico,#1 detalles finos en fondo complejo,Top Hat blanco disco r=3,True,3.3905,7.2418,3.0740,1.0000,0.0000,32.0000,32.0000,-60.9743,-33.3798,-3.2318,-149.0000
+Denisse,img_C-01,médico,#1 detalles finos en fondo complejo,Top Hat blanco disco r=6,False,6.8480,11.6103,4.0685,3.0000,0.0000,57.0000,57.0000,-57.5168,-29.0113,-2.2373,-124.0000
